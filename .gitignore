@@ -1,0 +1,6 @@
+build/
+Audition/
+__pycache__/
+*.pdb
+*.lib
+*.exp
