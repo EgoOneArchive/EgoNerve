@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <cmath>
 
 namespace {
 // Keep the old ID for project compatibility, but the live mix is always 100%.
@@ -63,6 +64,7 @@ bool EgoNerveProcessor::isBusesLayoutSupported(const BusesLayout& buses) const{
 void EgoNerveProcessor::prepareToPlay(double sampleRate,int){
     rack=std::make_unique<nerve::TextureRack>(sampleRate);
     rack->setParameters(settings());rack->reset();
+    hostDryMix=0;bypassInitialized=false;bypassFollow=1-std::exp(-1/(sampleRate*0.020));
     setLatencySamples(0);
 }
 void EgoNerveProcessor::releaseResources(){if(rack)rack->reset();}
@@ -78,6 +80,10 @@ nerve::RackParameters EgoNerveProcessor::settings() const{
 void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass){
     juce::ScopedNoDenormals noDenormals;
     if(!rack||buffer.getNumChannels()<1)return;
+    // A host may start already bypassed. Start that stream dry; later switches
+    // crossfade per sample while the rack keeps its history up to date.
+    const double dryTarget=hostBypass?1:0;
+    if(!bypassInitialized&&buffer.getNumSamples()>0){hostDryMix=dryTarget;bypassInitialized=true;}
     const int channels=juce::jmin(2,buffer.getNumChannels());
     const auto p=settings();
     double bpm=132;if(auto* playhead=getPlayHead())if(auto position=playhead->getPosition())if(auto tempo=position->getBpm())bpm=*tempo;
@@ -85,9 +91,21 @@ void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass)
     float inPeak=0,outPeak=0;
     for(int offset=0;offset<buffer.getNumSamples();offset+=512){
         const int count=std::min(512,buffer.getNumSamples()-offset);
-        for(int i=0;i<count;++i)for(int ch=0;ch<2;++ch){const float value=buffer.getSample(std::min(ch,channels-1),offset+i);scratch[2*i+ch]=value;inPeak=std::max(inPeak,std::abs(value));}
+        for(int i=0;i<count;++i)for(int ch=0;ch<2;++ch){
+            const float input=buffer.getSample(std::min(ch,channels-1),offset+i),value=std::isfinite(input)?input:0.f;
+            scratch[2*i+ch]=value;inPeak=std::max(inPeak,std::abs(value));
+        }
         rack->process(scratch.data(),processed.data(),std::size_t(count));
-        for(int i=0;i<count;++i)for(int ch=0;ch<channels;++ch){const float value=hostBypass?scratch[2*i+ch]:processed[2*i+ch];buffer.setSample(ch,offset+i,value);outPeak=std::max(outPeak,std::abs(value));}
+        for(int i=0;i<count;++i){
+            hostDryMix+=bypassFollow*(dryTarget-hostDryMix);
+            if(std::abs(hostDryMix-dryTarget)<1e-7)hostDryMix=dryTarget;
+            for(int ch=0;ch<channels;++ch){
+                float value=processed[2*i+ch];
+                if(hostDryMix==1)value=scratch[2*i+ch];
+                else if(hostDryMix>0)value=float(value+hostDryMix*(scratch[2*i+ch]-value));
+                buffer.setSample(ch,offset+i,value);outPeak=std::max(outPeak,std::abs(value));
+            }
+        }
     }
     inputPeak.store(inPeak);outputPeak.store(outPeak);
     const auto levels=rack->activity();for(std::size_t i=0;i<levels.size();++i)activity[i].store(levels[i]);

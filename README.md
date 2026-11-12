@@ -1,4 +1,4 @@
-﻿# EgoNerve 0.3.0 — recorded-material texture effect
+﻿# EgoNerve 0.3.1 — recorded-material texture effect
 
 Windows x64 VST3 with Nerve roughness, recorded-body resonances, forward grains and spectral memory. Master Mix is fixed at100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
@@ -7,6 +7,8 @@ Metal resonance ratios, weights and damping estimates come from actual CC0 recor
 The editor uses the EgoAir/EgoGen palette and control style: left layer selection, source envelope, detail controls and11colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
 
 Eight programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
+
+Host bypass crossfades over 20 ms while the internal rack keeps processing. A stream that starts bypassed is immediately dry. Hold reports an infinite tail to the host, matching its indefinite spectral sustain; releasing Hold restores the finite tail.
 
 Build:
 

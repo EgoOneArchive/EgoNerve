@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <limits>
 #include "TextureRack.h"
 
 class EgoNerveProcessor final:public juce::AudioProcessor {
@@ -21,7 +22,7 @@ public:
     bool acceptsMidi() const override{return false;}
     bool producesMidi() const override{return false;}
     bool isMidiEffect() const override{return false;}
-    double getTailLengthSeconds() const override{return values[17]->load()>=0.5f?60:12;}
+    double getTailLengthSeconds() const override{return values[17]->load()>=0.5f?std::numeric_limits<double>::infinity():12;}
     int getNumPrograms() override{return int(presets.size());}
     int getCurrentProgram() override{return currentProgram.load();}
     void setCurrentProgram(int) override;
@@ -40,5 +41,7 @@ private:
     std::atomic<int> currentProgram{0};
     std::unique_ptr<nerve::TextureRack> rack;
     std::array<float,1024> scratch{},processed{};
+    double hostDryMix=0,bypassFollow=0;
+    bool bypassInitialized=false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EgoNerveProcessor)
 };

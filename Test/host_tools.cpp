@@ -54,11 +54,39 @@ void verify(juce::AudioPluginInstance& plugin){
     }
     plugin.setCurrentProgram(2);juce::MemoryBlock state;plugin.getStateInformation(state);plugin.setCurrentProgram(7);plugin.setStateInformation(state.getData(),int(state.getSize()));
     require(plugin.getCurrentProgram()==2,"VST3 state lost factory selection");
-    plugin.prepareToPlay(48000,256);juce::AudioBuffer<float> bypass(2,256);juce::MidiBuffer midi;
+    // JUCE caches prepareToPlay at an unchanged format. End the preceding
+    // active stream so this checks a genuinely cold host-bypassed start.
+    plugin.releaseResources();plugin.prepareToPlay(48000,256);juce::AudioBuffer<float> bypass(2,256);juce::MidiBuffer midi;
     for(int i=0;i<256;++i)for(int ch=0;ch<2;++ch)bypass.setSample(ch,i,float(.1*std::sin(i*.12)));
     auto original=bypass;plugin.processBlockBypassed(bypass,midi);
     for(int i=0;i<256;++i)for(int ch=0;ch<2;++ch)require(std::abs(bypass.getSample(ch,i)-original.getSample(ch,i))<.000001,"VST3 host bypass changes audio");
-    std::cout<<"VST3 state and host bypass verified\n";
+    plugin.setCurrentProgram(7);
+    auto parameter=[&](const juce::String& name,const juce::String& text){
+        for(auto* value:plugin.getParameters())if(value->getName(64)==name){value->setValueNotifyingHost(value->getValueForText(text));return;}
+        throw std::runtime_error("Missing VST3 parameter: "+name.toStdString());
+    };
+    parameter("Output","-24");plugin.prepareToPlay(48000,64);juce::AudioBuffer<float> signal(2,64);
+    auto dcBlock=[&](bool hostBypass){
+        for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)signal.setSample(ch,i,.25f);
+        if(hostBypass)plugin.processBlockBypassed(signal,midi);else plugin.processBlock(signal,midi);
+    };
+    for(int n=0;n<400;++n)dcBlock(false);
+    const float attenuated=float(.25*std::pow(10.0,-24.0/20));
+    require(std::abs(signal.getSample(0,63)-attenuated)<1e-6f,"VST3 bypass probe trim did not settle");
+    float lastSample=signal.getSample(0,63);
+    for(bool hostBypass:{true,false}){
+        double maxStep=0;
+        for(int n=0;n<400;++n){
+            dcBlock(hostBypass);
+            for(int i=0;i<64;++i){const float value=signal.getSample(0,i);maxStep=std::max(maxStep,double(std::abs(value-lastSample)));lastSample=value;}
+        }
+        require(maxStep<.0004,"VST3 host bypass has a discontinuous transition");
+        require(std::abs(lastSample-(hostBypass?.25f:attenuated))<1e-6f,"VST3 host bypass endpoint incorrect");
+        std::cout<<"Host bypass "<<(hostBypass?"on":"off")<<": maximum step "<<maxStep<<"\n";
+    }
+    parameter("Hold spectrum","On");dcBlock(false);require(std::isinf(plugin.getTailLengthSeconds()),"VST3 Hold does not report an unlimited tail");
+    parameter("Hold spectrum","Off");dcBlock(false);require(plugin.getTailLengthSeconds()==12,"VST3 release does not restore the finite tail");
+    std::cout<<"VST3 state, smooth host bypass and unlimited Hold tail verified\n";
 }
 }
 int main(int argc,char** argv){juce::ScopedJuceInitialiser_GUI initialize;try{

@@ -81,13 +81,46 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     }
     std::cout<<"650 randomized rack automation blocks OK\n";
     auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);
+    require(std::isinf(processor->getTailLengthSeconds()),"held spectrum must report an unlimited tail to the host");
     auto* fixedMix=processor->state.getParameter("mix");fixedMix->setValueNotifyingHost(0);
     require(fixedMix->getValue()==1&&!fixedMix->isAutomatable(),"Mix is not locked to 100%");fixedMix->setValueNotifyingHost(1);
     juce::MemoryBlock saved;processor->getStateInformation(saved);
     auto restored=std::make_unique<EgoNerveProcessor>();restored->setStateInformation(saved.getData(),int(saved.getSize()));
+    require(std::isinf(restored->getTailLengthSeconds()),"restored Hold loses its unlimited host tail");
+    set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"released spectrum keeps an unlimited host tail");set(*restored,"freeze",1);
     for(auto* id:EgoNerveProcessor::parameterIds)require(processor->state.getRawParameterValue(id)->load()==restored->state.getRawParameterValue(id)->load(),"state lost a parameter");
     processor->prepareToPlay(48000,512);juce::AudioBuffer<float> audio(2,4096);audio.clear();audio.setSample(0,64,.4f);audio.setSample(1,64,.4f);auto dry=audio;juce::MidiBuffer midi;
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");
+    for(double rate:{32000.0,48000.0,96000.0}){
+        auto switched=std::make_unique<EgoNerveProcessor>();switched->setCurrentProgram(7);set(*switched,"output",-24);
+        switched->prepareToPlay(rate,64);juce::AudioBuffer<float> signal(2,64);
+        auto processDcBlock=[&](bool hostBypass){
+            for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)signal.setSample(ch,i,.25f);
+            if(hostBypass)switched->processBlockBypassed(signal,midi);else switched->processBlock(signal,midi);
+        };
+        const int settle=int(std::ceil(rate*.4/64));
+        for(int n=0;n<settle;++n)processDcBlock(false);
+        const float attenuated=float(.25*std::pow(10.0,-24.0/20));
+        require(std::abs(signal.getSample(0,63)-attenuated)<1e-6f,"bypass probe output trim not settled");
+        float previousSample=signal.getSample(0,63);
+        for(bool hostBypass:{true,false}){
+            double maxStep=0;
+            for(int n=0;n<settle;++n){
+                processDcBlock(hostBypass);
+                for(int i=0;i<64;++i){const float value=signal.getSample(0,i);maxStep=std::max(maxStep,double(std::abs(value-previousSample)));previousSample=value;}
+            }
+            require(maxStep<.0004,"host bypass transition clicks on a steady input");
+            require(std::abs(previousSample-(hostBypass?.25f:attenuated))<1e-6f,"host bypass does not settle to the intended signal");
+        }
+        for(bool hostBypass:{true,false}){
+            signal.clear();signal.setSample(0,0,std::numeric_limits<float>::quiet_NaN());
+            signal.setSample(1,1,std::numeric_limits<float>::infinity());signal.setSample(0,2,-std::numeric_limits<float>::infinity());
+            if(hostBypass)switched->processBlockBypassed(signal,midi);else switched->processBlock(signal,midi);
+            for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)require(std::isfinite(signal.getSample(ch,i)),"host bypass crossfade reintroduces non-finite input");
+            require(std::isfinite(switched->inputPeak.load())&&std::isfinite(switched->outputPeak.load()),"invalid input corrupts meters");
+        }
+    }
+    std::cout<<"Host bypass transitions smooth in both directions at 32/48/96 kHz\n";
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());
     require(editor&&editor->getWidth()>=960&&editor->getHeight()>=680,"editor initial size invalid");
     auto* themed=dynamic_cast<EgoNerveEditor*>(editor.get());require(themed!=nullptr,"custom theme editor missing");

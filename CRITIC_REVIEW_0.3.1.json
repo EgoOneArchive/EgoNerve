@@ -1,0 +1,92 @@
+{
+  "baseline_commit": "ecfba8b",
+  "version": "0.3.0",
+  "tested_installed_binary_sha256": "339e5284338a2bd3ec7bf2d65569d3356651ddcc94ce81c913a27e7fff79b962",
+  "findings": [
+    {
+      "priority": "P2",
+      "file": "Source/PluginProcessor.cpp",
+      "line": 90,
+      "title": "Host bypass creates a one-sample discontinuity",
+      "trigger": "Init, Output=-24 dB, steady .25 FS DC, 48 kHz / 64; processBlock -> processBlockBypassed -> processBlock",
+      "boundary_step_fs": 0.2342260629,
+      "reproduction": "Audition/final_critic/host_bypass_probe.exe \"C:/Program Files/Common Files/VST3/EgoNerve.vst3\"",
+      "static_bypass_transparency_alone_does_not_cover_transition": true,
+      "status": "fixed in 0.3.1"
+    },
+    {
+      "priority": "P2",
+      "file": "Source/PluginProcessor.h",
+      "line": 24,
+      "title": "Indefinite Hold reports a finite 60-second tail",
+      "trigger": "Init, Shadow=1, Keep attack/bass=0, Decay=8; 0.512 s .2 FS / 1 kHz tone; Hold On; 69 s silence",
+      "reported_tail_seconds": 60,
+      "rms_after_68_seconds_silence": 0.03294168892,
+      "peak_after_68_seconds_silence": 0.09900025278,
+      "reproduction": "Audition/final_critic/state_tail_probe.exe \"C:/Program Files/Common Files/VST3/EgoNerve.vst3\"",
+      "consequence": "Hosts that stop at the reported tail can truncate a still-audible held spectrum",
+      "status": "fixed in 0.3.1"
+    }
+  ],
+  "other_checks": {
+    "sample_rates_hz": [
+      32000,
+      44100,
+      48000,
+      88200,
+      96000,
+      176400,
+      192000
+    ],
+    "stress_report": "extreme_sweep.json",
+    "sanitization_report": "sanitize.json",
+    "legacy_mix_zero_restores_as_one": true,
+    "mono_init_max_error": 0,
+    "state_roundtrip_parameter_mismatches": 0,
+    "asset_hashes_match": true,
+    "archive_manifest_hashes_match": true,
+    "archive_excludes_local_source_paths": true,
+    "ui_snapshots_inspected": [
+      "Default",
+      "White"
+    ],
+    "source_pages_cc0_verified": [
+      "https://freesound.org/people/JonnyRuss01/sounds/478202/",
+      "https://freesound.org/people/FOSSarts/sounds/761909/"
+    ]
+  },
+  "non_findings": [
+    "Large max-setting output is controlled by the documented manual Output trim; no limiter requested",
+    "No real-time allocation found in the effect code; FFT size2048 uses JUCE stack scratch, with an uncontended per-instance fallback spinlock",
+    "No further credible P1/P2 found"
+  ],
+  "limits": {
+    "human_listening_approval": false,
+    "live_fl_test": false,
+    "windows10_test": false,
+    "installer_run": false,
+    "tracked_source_changes": false,
+    "installed_plugin_changes": false
+  },
+  "fix_verification": {
+    "version": "0.3.1",
+    "installed_vst3_sha256": "7af3df5318b5f3c0e68d7968ae7eca77fdacad84839e53beaf72a82261acbb92",
+    "host_bypass_on_max_sample_step_fs": 0.000243859,
+    "host_bypass_off_max_sample_step_fs": 0.000243858,
+    "host_bypass_crossfade_ms": 20,
+    "cold_bypass_transparent": true,
+    "transition_rates_hz": [
+      32000,
+      48000,
+      96000
+    ],
+    "held_tail_report": "infinite",
+    "released_tail_seconds": 12,
+    "rms_after_68_seconds_hold": 0.03294168892,
+    "ctest": "3 of 3 passed",
+    "installed_vst3_host": "passed",
+    "installer_integration": "4 checks passed",
+    "finite_input_guard": "Processor meters and dry crossfade sanitize NaN/Inf; regression passed"
+  },
+  "remaining_confirmed_P1_P2": []
+}
