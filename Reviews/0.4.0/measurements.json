@@ -1,0 +1,157 @@
+{
+  "dll_sha256": "e8ac954a33de08222bc336fe983083c229b74012f4abd85b79e60e23ede3adb5",
+  "rates": {
+    "32000": {
+      "stress": {
+        "finite": true,
+        "peak": 0.8968133330345154,
+        "rms": 0.17234149196134824
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "44100": {
+      "stress": {
+        "finite": true,
+        "peak": 0.8328254222869873,
+        "rms": 0.15235947026295868
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "48000": {
+      "stress": {
+        "finite": true,
+        "peak": 0.9364126920700073,
+        "rms": 0.17290711932636463
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "88200": {
+      "stress": {
+        "finite": true,
+        "peak": 0.9022864699363708,
+        "rms": 0.16590874365363797
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "96000": {
+      "stress": {
+        "finite": true,
+        "peak": 0.9539840221405029,
+        "rms": 0.17210353484378388
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "176400": {
+      "stress": {
+        "finite": true,
+        "peak": 0.886861264705658,
+        "rms": 0.14672427784438596
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    },
+    "192000": {
+      "stress": {
+        "finite": true,
+        "peak": 0.8375443816184998,
+        "rms": 0.16073058414604172
+      },
+      "mono_error": 0.0,
+      "hardleft_right_peak": 0.0,
+      "silence_peak": 0.0,
+      "dry_max_error": 0.0
+    }
+  },
+  "layer_shape": {
+    "Nerve": {
+      "off_wet_rms": 0.012141872845834496,
+      "on_wet_rms": 0.012117960030802389,
+      "best_fit_scalar": 0.9913500811502037,
+      "residual_after_scalar_fit_rms": 0.0013997422938179566,
+      "residual_fraction_of_on_wet": 0.1155097302070631
+    },
+    "Metal": {
+      "off_wet_rms": 0.07180121889752025,
+      "on_wet_rms": 0.0750003167158025,
+      "best_fit_scalar": 0.3637731062318958,
+      "residual_after_scalar_fit_rms": 0.07030524117112254,
+      "residual_fraction_of_on_wet": 0.9373992570928618
+    },
+    "Scatter": {
+      "off_wet_rms": 0.04973504021894558,
+      "on_wet_rms": 0.05055708681773251,
+      "best_fit_scalar": 0.03089810059328166,
+      "residual_after_scalar_fit_rms": 0.05053372660349604,
+      "residual_fraction_of_on_wet": 0.9995379438233744
+    },
+    "Memory": {
+      "off_wet_rms": 0.05586525571102549,
+      "on_wet_rms": 0.05602276203043027,
+      "best_fit_scalar": 1.0026224150458207,
+      "residual_after_scalar_fit_rms": 0.0011103496230355533,
+      "residual_fraction_of_on_wet": 0.019819615863145765
+    }
+  },
+  "life_automation": {
+    "Nerve": {
+      "first_sample_difference": 0.0,
+      "first_1024_max_difference": 0.0004933513700962067,
+      "first_1024_max_residual_step": 7.262080907821655e-05
+    },
+    "Metal": {
+      "first_sample_difference": 7.450580596923828e-09,
+      "first_1024_max_difference": 0.0326819121837616,
+      "first_1024_max_residual_step": 0.00558951310813427
+    },
+    "Scatter": {
+      "first_sample_difference": 0.0,
+      "first_1024_max_difference": 3.290921449661255e-05,
+      "first_1024_max_residual_step": 4.895031452178955e-06
+    },
+    "Memory": {
+      "first_sample_difference": 0.0,
+      "first_1024_max_difference": 7.565319538116455e-05,
+      "first_1024_max_residual_step": 5.412846803665161e-06
+    }
+  },
+  "limits": {
+    "human_listening": false,
+    "live_fl": false
+  },
+  "dynamic_block_sizes": {
+    "1": 0.0,
+    "7": 0.0,
+    "63": 0.0,
+    "64": 0.0,
+    "65": 0.0,
+    "131": 0.0,
+    "512": 0.0
+  },
+  "keep_bass_60_hz": {
+    "settled_sub100_wet_rms": 1.2743399262806807e-06,
+    "relative_to_dry_db": -100.9045941530656
+  },
+  "life_nonfinite": {
+    "nan": 0.0,
+    "inf": 0.0,
+    "-inf": 0.0
+  },
+  "elapsed_seconds": 15.054893100001209
+}

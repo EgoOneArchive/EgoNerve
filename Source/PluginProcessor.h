@@ -5,10 +5,10 @@
 
 class EgoNerveProcessor final:public juce::AudioProcessor {
 public:
-    static constexpr int parameterCount=19;
+    static constexpr int parameterCount=20;
     struct Preset {const char* name;std::array<float,parameterCount> values;};
     static const std::array<const char*,parameterCount> parameterIds;
-    static const std::array<Preset,8> presets;
+    static const std::array<Preset,12> presets;
     EgoNerveProcessor();
     void prepareToPlay(double,int) override;
     void releaseResources() override;

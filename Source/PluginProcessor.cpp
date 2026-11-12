@@ -23,8 +23,8 @@ void fixedMixState(juce::ValueTree& state){
 
 const std::array<const char*,EgoNerveProcessor::parameterCount> EgoNerveProcessor::parameterIds{
     "nerve","character","focus","metal","tune","material","scatter","grain","motion",
-    "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass"};
-const std::array<EgoNerveProcessor::Preset,8> EgoNerveProcessor::presets{{
+    "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life"};
+const std::array<EgoNerveProcessor::Preset,12> EgoNerveProcessor::presets{{
     {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,-4,1,1,0,0,0}},
     {"Broken Glass",   {.28f,.75f,.68f,.65f,680,.88f,.48f,47,.65f,.22f,1.7f,.4f,1,-5,1,1,0,0,0}},
     {"Haunted Lead",   {.2f,.55f,.5f,.15f,330,.55f,.32f,135,.5f,.58f,4.8f,.66f,1,-4,1,1,0,0,0}},
@@ -32,7 +32,11 @@ const std::array<EgoNerveProcessor::Preset,8> EgoNerveProcessor::presets{{
     {"Dream Dust",     {.1f,.24f,.6f,.08f,520,.65f,.6f,195,.72f,.42f,3.8f,.82f,1,-4,.85f,1,0,0,0}},
     {"Spectral Veil",  {.08f,.3f,.5f,.08f,390,.5f,.14f,160,.25f,.85f,6,.65f,1,-4,.8f,1,0,0,0}},
     {"Fracture Stabs", {.5f,.94f,.6f,.48f,610,.72f,.7f,74,.85f,.2f,1.4f,.3f,1,-6,1,1,1,0,0}},
-    {"Init / dry",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,1,1,0,0,0}}
+    {"Init / dry",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,1,1,0,0,0}},
+    {"Living Metal",   {.18f,.72f,.5f,.72f,440,.25f,.24f,90,.35f,.12f,1.7f,.3f,1,-5,1,1,0,0,0,.8f}},
+    {"Glass Thread",   {.14f,.62f,.66f,.38f,870,.92f,.62f,155,.45f,.25f,2.7f,.4f,1,-6,.9f,1,0,0,0,.7f}},
+    {"Nervous Pulse",  {.58f,.94f,.58f,.32f,550,.55f,.58f,74,.78f,.08f,.9f,.25f,1,-6,1,1,1,0,0,.95f}},
+    {"Worn Signal",    {.28f,.28f,.36f,.16f,330,.14f,.45f,180,.18f,.38f,2.2f,.72f,1,-5,.95f,1,0,0,0,.85f}}
 }};
 
 juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
@@ -51,6 +55,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"sync",1},"Scatter sync",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"freeze",1},"Hold spectrum",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
+    knob("life","Life",0,1,0);
     return result;
 }
 EgoNerveProcessor::EgoNerveProcessor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
@@ -75,6 +80,7 @@ nerve::RackParameters EgoNerveProcessor::settings() const{
     p.nerve=values[0]->load();p.character=values[1]->load();p.focus=values[2]->load();p.metal=values[3]->load();p.tune=values[4]->load();p.material=values[5]->load();
     p.scatter=values[6]->load();p.grainMs=values[7]->load();p.motion=values[8]->load();p.shadow=values[9]->load();p.decay=values[10]->load();p.smear=values[11]->load();
     p.mix=1;p.outputDb=values[13]->load();p.attack=values[14]->load();p.protect=values[15]->load();p.sync=values[16]->load()>=.5f;p.freeze=values[17]->load()>=.5f;p.bypass=values[18]->load()>=.5f;
+    p.life=values[19]->load();
     return p;
 }
 void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass){
@@ -124,7 +130,11 @@ void EgoNerveProcessor::getStateInformation(juce::MemoryBlock& destination){
 }
 void EgoNerveProcessor::setStateInformation(const void* data,int size){
     if(auto xml=getXmlFromBinary(data,size))if(xml->hasTagName(state.state.getType())){
-        auto snapshot=juce::ValueTree::fromXml(*xml);fixedMixState(snapshot);currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));state.replaceState(snapshot);
+        auto snapshot=juce::ValueTree::fromXml(*xml);fixedMixState(snapshot);
+        if(!snapshot.getChildWithProperty("id","life").isValid()){
+            juce::ValueTree life("PARAM");life.setProperty("id","life",nullptr);life.setProperty("value",0.f,nullptr);snapshot.addChild(life,-1,nullptr);
+        }
+        currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));state.replaceState(snapshot);
     }
 }
 juce::AudioProcessorEditor* EgoNerveProcessor::createEditor(){return new EgoNerveEditor(*this);}

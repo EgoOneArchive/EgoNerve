@@ -17,6 +17,7 @@ void set(EgoNerveProcessor& processor,const char* id,float value){auto* paramete
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
     if(argc>=3&&juce::String(argv[1])=="--snapshot"){
         auto processor=std::make_unique<EgoNerveProcessor>();
+        if(argc>=5)processor->setCurrentProgram(std::stoi(argv[4]));
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
         if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
         auto image=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
@@ -56,10 +57,45 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         require(std::abs(recordings.read(source,position,boundary*(1-1e-6))-recordings.read(source,position,boundary*(1+1e-6)))<1e-5f,"recording filter-level boundary creates a discontinuity");
     }
     std::cout<<"Recorded texture filter-level transitions continuous\n";
+    auto lifeInput=tone(48000,3);
+    auto renderLife=[&](nerve::RackParameters parameters,int blockSize){
+        auto effect=std::make_unique<nerve::TextureRack>(48000);effect->setParameters(parameters,147);effect->reset();
+        auto result=lifeInput;
+        for(std::size_t offset=0;offset<lifeInput.size()/2;offset+=std::size_t(blockSize)){
+            effect->setParameters(parameters,147);
+            const auto count=std::min<std::size_t>(std::size_t(blockSize),lifeInput.size()/2-offset);
+            effect->process(lifeInput.data()+2*offset,result.data()+2*offset,count);
+        }
+        return result;
+    };
+    nerve::RackParameters living;living.life=1;
+    require(renderLife(living,131)==lifeInput,"Life alone changes the dry signal with all layers off");
+    for(int layer=0;layer<4;++layer){
+        nerve::RackParameters parameters;parameters.attack=.6f;parameters.tune=700;
+        if(layer==0)parameters.nerve=.7f;if(layer==1)parameters.metal=.7f;if(layer==2)parameters.scatter=.7f;if(layer==3)parameters.shadow=.7f;
+        const auto steady=renderLife(parameters,131);parameters.life=.9f;const auto moving=renderLife(parameters,131);
+        double difference=0;
+        for(std::size_t i=0;i<moving.size();++i){difference+=std::pow(double(moving[i])-steady[i],2);require(std::isfinite(moving[i])&&std::abs(moving[i])<6,"Life creates invalid module output");}
+        require(std::sqrt(difference/moving.size())>1e-5,"Life does not affect an enabled layer");
+        require(moving==renderLife(parameters,131),"Life reset is not deterministic");
+    }
+    living.nerve=.4f;living.metal=.5f;living.scatter=.6f;living.shadow=.4f;living.sync=true;
+    require(renderLife(living,131)==renderLife(living,48000),"Life depends on host block size or parameter refresh frequency");
+    auto legacyRack=nerve_rack_create(48000),extendedRack=nerve_rack_create(48000);
+    require(legacyRack&&extendedRack,"C ABI rack construction failed");
+    auto legacyValues=EgoNerveProcessor::presets[0].values;
+    nerve_rack_set(legacyRack,legacyValues.data(),19,132);nerve_rack_set(extendedRack,legacyValues.data(),20,132);
+    nerve_rack_reset(legacyRack);nerve_rack_reset(extendedRack);auto legacyAudio=lifeInput,extendedAudio=lifeInput;
+    nerve_rack_process(legacyRack,lifeInput.data(),legacyAudio.data(),int(lifeInput.size()/2));
+    nerve_rack_process(extendedRack,lifeInput.data(),extendedAudio.data(),int(lifeInput.size()/2));
+    require(legacyAudio==extendedAudio&&legacyAudio!=lifeInput,"19-value C ABI changed or stopped applying parameters");
+    nerve_rack_destroy(legacyRack);nerve_rack_destroy(extendedRack);
+    std::cout<<"Life: four layers, dry identity, deterministic reset, block invariance and legacy C ABI OK\n";
     require(std::abs(nerve::scatterGrainSeconds(240,true,70)-60.0/70)<1e-8,"quarter-note grain is truncated at slow BPM");
     require(std::abs(nerve::scatterGrainSeconds(240,true,40)-1.5)<1e-8,"40 BPM grid length incorrect");
     auto left=tone(48000,1),leftOutput=left;for(std::size_t i=1;i<left.size();i+=2)left[i]=0;
     nerve::RackParameters leftParameters;leftParameters.nerve=leftParameters.metal=leftParameters.scatter=leftParameters.shadow=1;
+    leftParameters.life=1;
     rack->setParameters(leftParameters);rack->reset();rack->process(left.data(),leftOutput.data(),left.size()/2);
     for(std::size_t i=1;i<leftOutput.size();i+=2)require(leftOutput[i]==0,"a silent channel receives texture from the other channel");
     std::cout<<"Slow tempo grid and hard-left channel isolation OK\n";
@@ -76,11 +112,12 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         for(auto& value:block)value=noise(random);
         p.nerve=unit(random);p.character=unit(random);p.focus=unit(random);p.metal=unit(random);p.tune=110+1690*unit(random);p.material=unit(random);
         p.scatter=unit(random);p.grainMs=25+215*unit(random);p.motion=unit(random);p.shadow=unit(random);p.decay=.25f+7.75f*unit(random);p.smear=unit(random);
+        p.life=unit(random);
         p.outputDb=-6;p.freeze=step%110<40;p.sync=step%50<25;rack->setParameters(p,80+160*unit(random));rack->process(block.data(),result.data(),128);
         for(float value:result)require(std::isfinite(value)&&std::abs(value)<8,"rack automation is unbounded");
     }
     std::cout<<"650 randomized rack automation blocks OK\n";
-    auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);
+    auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);set(*processor,"life",.72f);
     require(std::isinf(processor->getTailLengthSeconds()),"held spectrum must report an unlimited tail to the host");
     auto* fixedMix=processor->state.getParameter("mix");fixedMix->setValueNotifyingHost(0);
     require(fixedMix->getValue()==1&&!fixedMix->isAutomatable(),"Mix is not locked to 100%");fixedMix->setValueNotifyingHost(1);
@@ -89,6 +126,11 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     require(std::isinf(restored->getTailLengthSeconds()),"restored Hold loses its unlimited host tail");
     set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"released spectrum keeps an unlimited host tail");set(*restored,"freeze",1);
     for(auto* id:EgoNerveProcessor::parameterIds)require(processor->state.getRawParameterValue(id)->load()==restored->state.getRawParameterValue(id)->load(),"state lost a parameter");
+    auto legacyState=processor->state.copyState();legacyState.removeChild(legacyState.getChildWithProperty("id","life"),nullptr);legacyState.setProperty("program",2,nullptr);
+    juce::MemoryBlock legacyData;auto legacyXml=legacyState.createXml();juce::AudioProcessor::copyXmlToBinary(*legacyXml,legacyData);
+    restored->setStateInformation(legacyData.getData(),int(legacyData.getSize()));
+    require(restored->state.getRawParameterValue("life")->load()==0,"old project inherits a previously enabled Life amount");
+    require(restored->state.getRawParameterValue("grain")->load()==173&&restored->getCurrentProgram()==2,"Life migration changes legacy settings");
     processor->prepareToPlay(48000,512);juce::AudioBuffer<float> audio(2,4096);audio.clear();audio.setSample(0,64,.4f);audio.setSample(1,64,.4f);auto dry=audio;juce::MidiBuffer midi;
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");
     for(double rate:{32000.0,48000.0,96000.0}){

@@ -15,6 +15,7 @@ struct RackParameters {
     float shadow=0,decay=2,smear=0.35f;
     float mix=1,outputDb=0,attack=1,protect=1;
     bool sync=false,freeze=false,bypass=false;
+    float life=0;
 };
 
 class TextureRack {
@@ -42,6 +43,8 @@ private:
     static constexpr int fftSize=2048,hopSize=512,bins=fftSize/2+1,olaSize=fftSize*4;
     void updateModes();
     void spectralFrame();
+    void newLifeGesture();
+    void tickLife();
     std::array<float,2> metalTick(std::array<float,2>);
     std::array<float,2> scatterTick(std::array<float,2>);
     std::array<float,2> shadowTick(std::array<float,2>);
@@ -56,6 +59,10 @@ private:
     std::size_t writePosition=0,totalSamples=0;
     std::array<Grain,8> grains;
     std::uint32_t rng=0x6e657276;
+    std::uint32_t lifeRng=0x4c696665;
+    std::array<double,10> lifeValues{},lifeTargets{};
+    double lifeFollow=0;
+    int lifeCountdown=0;
     int grainCountdown=0;
     double inputEnvelope=0,fastPower=0,slowPower=0,attackGate=1;
     std::array<double,2> channelFastPower{};
@@ -77,7 +84,8 @@ private:
 NERVE_EXPORT void* nerve_rack_create(double sampleRate);
 NERVE_EXPORT void nerve_rack_destroy(void* rack);
 NERVE_EXPORT void nerve_rack_reset(void* rack);
-// 19 values: nerve,character,focus,metal,tune,material,scatter,grainMs,motion,
-// shadow,decay,smear,mix,outputDb,attack,protect,sync,freeze,bypass.
+// 19 legacy values, optionally followed by Life (20 values total):
+// nerve,character,focus,metal,tune,material,scatter,grainMs,motion,
+// shadow,decay,smear,mix,outputDb,attack,protect,sync,freeze,bypass,life.
 NERVE_EXPORT void nerve_rack_set(void* rack,const float* values,int count,double bpm);
 NERVE_EXPORT void nerve_rack_process(void* rack,const float* input,float* output,int frames);

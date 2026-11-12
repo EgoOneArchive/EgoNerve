@@ -1,13 +1,13 @@
 {
-  "version": "0.3.1",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3.1_Test.zip",
-  "sha256": "28d481c80136b92c286c92fd1e311cdad488e6bcdca8eb2b94512a6ea01952d4",
-  "vst3_sha256": "7af3df5318b5f3c0e68d7968ae7eca77fdacad84839e53beaf72a82261acbb92",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.3.1",
+  "version": "0.4.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4.0_Test.zip",
+  "sha256": "f36d4ff0ca2c9dd6f59adf090a04f49e08b77f255f0e4e9be28f9413f53cb45b",
+  "vst3_sha256": "4e0c9f71756030fd7201102442c0af78b2f8a565b9985a37b32d53c677f21837",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.4.0",
   "external_runtime_services": [],
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.3.1-20261112-043904-96af4660",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.4.0-20261113-012014-01ebd107",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -28,22 +28,38 @@
     "rack_processor_editor": "passed",
     "real_vst3_host": "passed",
     "installed_vst3_host": "passed",
-    "installer": "4 checks passed"
+    "installer": "4 checks passed",
+    "legacy_audio": "All eight previous presets matched0.3.1 float audio exactly on the comparison source/tail",
+    "independent_critic": "No confirmed P1/P2; seven rates, automation, mode stability, bass/stereo, UI bindings/layout checked"
   },
   "critic": {
-    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\CRITIC_REVIEW_0.3.1.json",
-    "baseline_commit": "ecfba8b",
-    "findings_fixed": [
-      "Smooth host bypass transitions in both directions",
-      "Infinite host tail declaration while Hold is active"
-    ],
+    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.4.0\\REVIEW.json",
+    "baseline_commit": "04db432",
+    "confirmed_P1_P2": 0,
+    "findings_fixed": [],
     "remaining_blockers": []
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.3.1",
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.4\\Life",
   "screenshots": {
-    "default": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3.1.png"
+    "default": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4.png",
+    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4_White.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
-  "windows_10_live_test": false
+  "windows_10_live_test": false,
+  "life": {
+    "parameter_index": 19,
+    "default": 0,
+    "old_project_missing_parameter_restores": 0,
+    "gesture_slew_ms": 180,
+    "level_slew_ms": 20,
+    "original_preset_count": 8,
+    "new_presets": [
+      "Living Metal",
+      "Glass Thread",
+      "Nervous Pulse",
+      "Worn Signal"
+    ]
+  },
+  "factory_program_count": 12
 }

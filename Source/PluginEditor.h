@@ -47,6 +47,8 @@ private:
     juce::ComboBox presets;
     juce::TextButton previous{"<"},next{">"};
     juce::ToggleButton sync{"SYNC"},hold{"HOLD"},bass{"KEEP BASS"},bypass{"BYPASS"};
+    juce::Slider life;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lifeAttachment;
     std::array<std::unique_ptr<Knob>,15> knobs;
     std::array<std::unique_ptr<Layer>,4> layers;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>,4> buttons;

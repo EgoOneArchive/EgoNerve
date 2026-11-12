@@ -106,6 +106,9 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     buttons[0]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"sync",sync);buttons[1]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",hold);
     buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
     sync.setTooltip("Grain length follows the host tempo.");hold.setTooltip("Hold the current spectrum. Release to let it fade.");bass.setTooltip("Keep added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
+    life.setSliderStyle(juce::Slider::LinearHorizontal);life.setTextBoxStyle(juce::Slider::NoTextBox,true,0,0);
+    life.setTooltip("Slow, attack-reactive changes in body resonances, grain colour and spectral texture. Zero preserves the original sound.");
+    lifeAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"life",life);addAndMakeVisible(life);
     selectTheme(nerveui::savedTheme());selectLayer(0);setSize(1040,760);setResizable(true,false);setResizeLimits(960,720,1440,1000);startTimerHz(30);
 }
 EgoNerveEditor::~EgoNerveEditor(){stopTimer();setLookAndFeel(nullptr);}
@@ -126,6 +129,7 @@ void EgoNerveEditor::resized(){
     const int margin=18,left=208,gap=18,x=margin+left+gap,width=getWidth()-x-margin;
     const int tabHeight=(getHeight()-300)/4;
     for(int i=0;i<4;++i)layers[std::size_t(i)]->setBounds(margin,106+i*(tabHeight+8),left,tabHeight);
+    life.setBounds(margin,getHeight()-146,left,20);
     sourceArea={x,106,width,230};controlArea={x,350,width,getHeight()-520};globalArea={x,getHeight()-155,width,124};
     auto controls=controlArea.reduced(20);controls.removeFromTop(35);const int knobWidth=controls.getWidth()/3;
     for(int k=0;k<3;++k)knobs[std::size_t(selected*3+k)]->setBounds(controls.getX()+k*knobWidth,controls.getY(),knobWidth,controls.getHeight()-12);
@@ -160,7 +164,9 @@ void EgoNerveEditor::paint(juce::Graphics& g){
         g.setColour(look.line);g.fillRect(meterX,meterY+i*34,145,10);g.setColour(value>1?look.blood:look.accent);g.fillRect(float(meterX),float(meterY+i*34),145*juce::jlimit(0.f,1.f,(db+60)/60),10.f);
         g.setColour(look.dim);g.drawText(juce::String(db,1)+" dB",meterX+154,meterY+i*34-3,75,18,juce::Justification::centredLeft);
     }
-    g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));g.drawText("MIX 100%",18,getHeight()-119,208,25,juce::Justification::centredLeft);
+    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",11,juce::Font::bold));g.drawText("LIFE",18,getHeight()-166,140,18,juce::Justification::centredLeft);
+    g.setColour(look.accent);g.drawText(juce::String(life.getValue()*100,0)+"%",158,getHeight()-166,68,18,juce::Justification::centredRight);
+    g.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));g.drawText("MIX 100%",18,getHeight()-119,208,25,juce::Justification::centredLeft);
     g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText("Control each layer with Amount",18,getHeight()-90,208,22,juce::Justification::centredLeft);
     g.drawText("EgoNerve / recorded materials / spectral memory",18,getHeight()-22,600,15,juce::Justification::centredLeft);
 }
