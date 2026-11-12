@@ -1,5 +1,6 @@
 #pragma once
 #include "NerveCore.h"
+#include "NaturalRecordings.h"
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <cstdint>
@@ -37,7 +38,7 @@ private:
         float tick(float,int);
         void clear(){y1={};y2={};}
     };
-    struct Grain {bool active=false;double position=0,step=1;int age=0,length=0;};
+    struct Grain {bool active=false;double position=0,step=1;int age=0,length=0;double recordingPosition=0;std::array<float,2> recordingGain{};};
     static constexpr int fftSize=2048,hopSize=512,bins=fftSize/2+1,olaSize=fftSize*4;
     void updateModes();
     void spectralFrame();
@@ -47,6 +48,7 @@ private:
     double random();
     double rate=48000,bpm=132,smooth=0;
     Engine nerveEngine;
+    const natural::Library& recordings;
     RackParameters target,current;
     std::array<Filter,4> preHighpass,postHighpass;
     std::array<Mode,8> modes;

@@ -18,6 +18,10 @@ for file in bundle.rglob('*'):
 for name in ('install.bat','install.ps1'):
     shutil.copy2(ROOT/'Test/installer'/name,package/name)
 shutil.copy2(ROOT/'INSTALL_RU.md',package/'INSTALL_RU.md')
+shutil.copy2(ROOT/'Assets/CREDITS.txt',package/'SOUND_CREDITS.txt')
+sources=json.loads((ROOT/'Assets/SOURCES.json').read_text())
+for source in sources:source.pop('path',None)
+(package/'SOUND_SOURCES.json').write_text(json.dumps(sources,indent=2)+'\n',encoding='utf-8')
 manifest={'product':'egonerve','version':version,'edition':'Test VST3 audio effect','files':files}
 (package/'SHA256.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
 archive=output/('EgoNerve_'+version+'_Test.zip')
@@ -28,5 +32,5 @@ with zipfile.ZipFile(temporary,'w',compression=zipfile.ZIP_DEFLATED,compressleve
 temporary.replace(archive)
 report={'version':version,'archive':str(archive),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
     'vst3_sha256':files['Contents/x86_64-win/EgoNerve.vst3'],'package':str(package),'external_runtime_services':[]}
-(output/'RELEASE_0.2.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+(output/('RELEASE_'+'.'.join(version.split('.')[:2])+'.json')).write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(report,indent=2))

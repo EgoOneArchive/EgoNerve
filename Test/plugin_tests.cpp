@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 #include <iostream>
 #include <random>
 #include <stdexcept>
@@ -14,9 +15,10 @@ double rms(const std::vector<float>& input,std::size_t start=0){double energy=0;
 void set(EgoNerveProcessor& processor,const char* id,float value){auto* parameter=processor.state.getParameter(id);require(parameter!=nullptr,"missing parameter");parameter->setValueNotifyingHost(parameter->convertTo0to1(value));}
 }
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
-    if(argc==3&&juce::String(argv[1])=="--snapshot"){
+    if(argc>=3&&juce::String(argv[1])=="--snapshot"){
         auto processor=std::make_unique<EgoNerveProcessor>();
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
+        if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
         auto image=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
         juce::File target(juce::String::fromUTF8(argv[2]));target.deleteFile();auto stream=target.createOutputStream();
         require(stream!=nullptr&&juce::PNGImageFormat().writeImageToStream(image,*stream),"Editor PNG failed");
@@ -41,10 +43,19 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         rack->process(input.data(),whole.data(),input.size()/2);
         for(std::size_t i=0;i<input.size()/2;i+=131){const auto count=std::min<std::size_t>(131,input.size()/2-i);blocked->process(parts.data()+2*i,parts.data()+2*i,count);}
         require(whole==parts,"rack block/in-place invariance failed");
-        p.mix=0;p.outputDb=0;rack->setParameters(p);rack->reset();rack->process(input.data(),output.data(),input.size()/2);require(input==output,"zero effect mix changes dry audio");
+        p.mix=0;p.outputDb=0;rack->setParameters(p);rack->reset();rack->process(input.data(),output.data(),input.size()/2);
+        p.mix=1;blocked->setParameters(p);blocked->reset();blocked->process(input.data(),parts.data(),input.size()/2);
+        require(output==parts,"legacy Mix automation changes the fixed 100% processing");
+        p.bypass=true;rack->setParameters(p);rack->reset();rack->process(input.data(),output.data(),input.size()/2);require(input==output,"bypass changes dry audio");
         std::cout<<rate<<" Hz: four modules, tails, mono, dry, block invariance OK\n";
     }
     auto rack=std::make_unique<nerve::TextureRack>(48000);
+    const auto& recordings=nerve::natural::library();
+    for(int source=0;source<2;++source)for(double boundary:{1.0,2.0,4.0,8.0,16.0})for(int sample=0;sample<250;++sample){
+        const double position=sample*123.75;
+        require(std::abs(recordings.read(source,position,boundary*(1-1e-6))-recordings.read(source,position,boundary*(1+1e-6)))<1e-5f,"recording filter-level boundary creates a discontinuity");
+    }
+    std::cout<<"Recorded texture filter-level transitions continuous\n";
     require(std::abs(nerve::scatterGrainSeconds(240,true,70)-60.0/70)<1e-8,"quarter-note grain is truncated at slow BPM");
     require(std::abs(nerve::scatterGrainSeconds(240,true,40)-1.5)<1e-8,"40 BPM grid length incorrect");
     auto left=tone(48000,1),leftOutput=left;for(std::size_t i=1;i<left.size();i+=2)left[i]=0;
@@ -70,6 +81,8 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     }
     std::cout<<"650 randomized rack automation blocks OK\n";
     auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);
+    auto* fixedMix=processor->state.getParameter("mix");fixedMix->setValueNotifyingHost(0);
+    require(fixedMix->getValue()==1&&!fixedMix->isAutomatable(),"Mix is not locked to 100%");fixedMix->setValueNotifyingHost(1);
     juce::MemoryBlock saved;processor->getStateInformation(saved);
     auto restored=std::make_unique<EgoNerveProcessor>();restored->setStateInformation(saved.getData(),int(saved.getSize()));
     for(auto* id:EgoNerveProcessor::parameterIds)require(processor->state.getRawParameterValue(id)->load()==restored->state.getRawParameterValue(id)->load(),"state lost a parameter");
@@ -77,5 +90,12 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());
     require(editor&&editor->getWidth()>=960&&editor->getHeight()>=680,"editor initial size invalid");
+    auto* themed=dynamic_cast<EgoNerveEditor*>(editor.get());require(themed!=nullptr,"custom theme editor missing");
+    juce::MemoryBlock beforeTheme,afterTheme;processor->getStateInformation(beforeTheme);
+    for(int i=0;i<nerveui::themeCount();++i){themed->selectTheme(i);require(themed->currentTheme()==i,"theme selection failed");}
+    processor->getStateInformation(afterTheme);require(beforeTheme==afterTheme,"colour theme changes audio parameters");
+    if(juce::SystemStats::getEnvironmentVariable("EGO_NERVE_OFFLINE_TEST",{})=="1"){
+        const int savedTheme=nerveui::savedTheme();themed->selectTheme(2,true);require(nerveui::savedTheme()==2,"theme was not saved");nerveui::saveTheme(savedTheme);
+    }
     std::cout<<"Processor state, host bypass, editor construction OK\n";
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}return 0;}

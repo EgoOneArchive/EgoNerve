@@ -1,0 +1,138 @@
+[
+  {
+    "key": "metal_bowl",
+    "author": "JonnyRuss01",
+    "page": "https://freesound.org/people/JonnyRuss01/sounds/478202/",
+    "download": "https://cdn.freesound.org/previews/478/478202_10233023-hq.mp3",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download_kind": "public HQ MP3 preview of real recording",
+    "path": "C:\\Users\\nnull\\Music\\EgoNerve\\_source_recordings\\metal_bowl.mp3",
+    "sha256": "9ca7e41c3767836f9a8243edb39c33e0b02dbfd83cfa89e4a79c48c2cabea83b",
+    "excerpt_start_seconds": 13.18,
+    "excerpt_duration_seconds": 0.9,
+    "prepared_file": "metal_bowl.wav",
+    "prepared_sha256": "b8264d94c4d1b414a425138a3cc120b746dcc69add1e70fec5ca894b57a51ac7",
+    "processing": "mono, DC/low cut, fades, 5.5 kHz antialias lowpass, peak-normalized, 48 kHz PCM16",
+    "reference_frequency_hz": 263.671875,
+    "resonances": [
+      {
+        "frequency_hz": 263.671875,
+        "weight": 0.2,
+        "t60_estimate_seconds": 1.713995615145747,
+        "ratio": 1.0
+      },
+      {
+        "frequency_hz": 307.6171875,
+        "weight": 2.0,
+        "t60_estimate_seconds": 1.7752032034233778,
+        "ratio": 1.1666666666666667
+      },
+      {
+        "frequency_hz": 443.84765625,
+        "weight": 0.2,
+        "t60_estimate_seconds": 2.319191658269339,
+        "ratio": 1.6833333333333333
+      },
+      {
+        "frequency_hz": 499.51171875,
+        "weight": 0.9969886538787351,
+        "t60_estimate_seconds": 2.5,
+        "ratio": 1.8944444444444444
+      },
+      {
+        "frequency_hz": 714.84375,
+        "weight": 0.8542069429451873,
+        "t60_estimate_seconds": 1.467879993455425,
+        "ratio": 2.7111111111111112
+      },
+      {
+        "frequency_hz": 979.98046875,
+        "weight": 0.6836521837877413,
+        "t60_estimate_seconds": 1.144186016926022,
+        "ratio": 3.716666666666667
+      },
+      {
+        "frequency_hz": 1322.75390625,
+        "weight": 0.2,
+        "t60_estimate_seconds": 0.8104384249960598,
+        "ratio": 5.016666666666667
+      },
+      {
+        "frequency_hz": 2037.59765625,
+        "weight": 0.2,
+        "t60_estimate_seconds": 0.5855154992760045,
+        "ratio": 7.727777777777778
+      }
+    ],
+    "analysis_limit": "Spectral peak and decay estimates from recordings, not calibrated impulse-response measurements"
+  },
+  {
+    "key": "glass_jar",
+    "author": "FOSSarts",
+    "page": "https://freesound.org/people/FOSSarts/sounds/761909/",
+    "download": "https://cdn.freesound.org/previews/761/761909_14631530-hq.mp3",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download_kind": "public HQ MP3 preview of real recording",
+    "path": "C:\\Users\\nnull\\Music\\EgoNerve\\_source_recordings\\glass_jar.mp3",
+    "sha256": "304675c986a1500d85d845c10dfbe9b48c7d70abf8b4437e67f790ef2d5c1e09",
+    "excerpt_start_seconds": 0.31,
+    "excerpt_duration_seconds": 0.9,
+    "prepared_file": "glass_jar.wav",
+    "prepared_sha256": "20abc473088b66d75d6fbe40eeff774449c34c57b45d49f856688c1c0e31d72a",
+    "processing": "mono, DC/low cut, fades, 5.5 kHz antialias lowpass, peak-normalized, 48 kHz PCM16",
+    "reference_frequency_hz": 445.3125,
+    "resonances": [
+      {
+        "frequency_hz": 445.3125,
+        "weight": 2.0,
+        "t60_estimate_seconds": 0.6617702558642716,
+        "ratio": 1.0
+      },
+      {
+        "frequency_hz": 493.65234375,
+        "weight": 0.6439816627447832,
+        "t60_estimate_seconds": 0.7781715356785384,
+        "ratio": 1.1085526315789473
+      },
+      {
+        "frequency_hz": 561.03515625,
+        "weight": 0.6373934088604247,
+        "t60_estimate_seconds": 0.9092281436255366,
+        "ratio": 1.2598684210526316
+      },
+      {
+        "frequency_hz": 604.98046875,
+        "weight": 0.45835311022159025,
+        "t60_estimate_seconds": 1.1650243467065895,
+        "ratio": 1.3585526315789473
+      },
+      {
+        "frequency_hz": 673.828125,
+        "weight": 0.6096797572384733,
+        "t60_estimate_seconds": 0.99839501208906,
+        "ratio": 1.513157894736842
+      },
+      {
+        "frequency_hz": 773.4375,
+        "weight": 0.5028251186316359,
+        "t60_estimate_seconds": 1.4526014497141657,
+        "ratio": 1.736842105263158
+      },
+      {
+        "frequency_hz": 836.42578125,
+        "weight": 0.534656741945339,
+        "t60_estimate_seconds": 1.551159696529759,
+        "ratio": 1.8782894736842106
+      },
+      {
+        "frequency_hz": 975.5859375,
+        "weight": 0.47264051864546075,
+        "t60_estimate_seconds": 0.9779585761498613,
+        "ratio": 2.1907894736842106
+      }
+    ],
+    "analysis_limit": "Spectral peak and decay estimates from recordings, not calibrated impulse-response measurements"
+  }
+]

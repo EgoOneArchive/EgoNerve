@@ -1,37 +1,65 @@
 #include "PluginEditor.h"
+#include "NaturalRecordings.h"
+#include "RecordedModels.h"
 
 namespace {
-const juce::Colour background{0xff0c1017},panel{0xff141b25},muted{0xff8793a5},white{0xffe7edf5};
-const std::array<juce::Colour,4> colors{juce::Colour(0xffc9f36d),juce::Colour(0xffffb36b),juce::Colour(0xff7cbdff),juce::Colour(0xffc699ff)};
+const std::array<const char*,4> titles{"NERVE","METAL","SCATTER","MEMORY"};
+const std::array<const char*,4> descriptions{"Roughness and beating","Recorded resonant body","Forward grains / live surface","Spectral hold / timbre smear"};
+void panel(juce::Graphics& g,juce::Rectangle<int> area,const NerveLook& look){g.setColour(look.panel);g.fillRect(area);g.setColour(look.line);g.drawRect(area,1);}
 }
-NerveLook::NerveLook(){
-    setColour(juce::Slider::textBoxTextColourId,white);setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);
-    setColour(juce::Slider::textBoxBackgroundColourId,background.brighter(.04f));
-    setColour(juce::ComboBox::backgroundColourId,panel);setColour(juce::ComboBox::textColourId,white);setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff2b3543));
-    setColour(juce::PopupMenu::backgroundColourId,panel);setColour(juce::PopupMenu::textColourId,white);
-    setColour(juce::TextButton::buttonColourId,panel);setColour(juce::TextButton::textColourOffId,white);
-    setColour(juce::ToggleButton::textColourId,muted);setColour(juce::ToggleButton::tickColourId,colors[0]);
+NerveLook::NerveLook(){applyTheme(0);}
+void NerveLook::applyTheme(int index){
+    const auto& p=nerveui::palette(index);bg=juce::Colour(p.background);panel=juce::Colour(p.panel);raised=juce::Colour(p.raised);line=juce::Colour(p.line);
+    text=juce::Colour(p.text);dim=juce::Colour(p.dim);accent=juce::Colour(p.accent);accent2=juce::Colour(p.accent2);blood=juce::Colour(p.blood);
+    setColour(juce::Slider::textBoxTextColourId,text);setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);
+    setColour(juce::Slider::textBoxBackgroundColourId,juce::Colours::transparentBlack);setColour(juce::Slider::thumbColourId,accent);
+    setColour(juce::Slider::trackColourId,accent);setColour(juce::Slider::backgroundColourId,line);
+    setColour(juce::ComboBox::backgroundColourId,raised);setColour(juce::ComboBox::textColourId,text);setColour(juce::ComboBox::outlineColourId,line);
+    setColour(juce::PopupMenu::backgroundColourId,panel);setColour(juce::PopupMenu::textColourId,text);setColour(juce::PopupMenu::highlightedBackgroundColourId,raised);
+    setColour(juce::TextButton::textColourOffId,text);setColour(juce::TextButton::textColourOnId,accent.contrasting());
+    setColour(juce::ToggleButton::textColourId,dim);setColour(juce::ToggleButton::tickColourId,accent);
 }
-void NerveLook::drawRotarySlider(juce::Graphics& g,int x,int y,int width,int height,float position,float start,float end,juce::Slider& slider){
-    auto area=juce::Rectangle<float>(float(x),float(y),float(width),float(height)).reduced(12);
-    const float radius=std::min(area.getWidth(),area.getHeight())*.5f,cx=area.getCentreX(),cy=area.getCentreY(),angle=start+position*(end-start);
-    g.setColour(juce::Colour(0xff25303e));g.fillEllipse(cx-radius,cy-radius,radius*2,radius*2);
-    g.setColour(background.brighter(.03f));g.fillEllipse(cx-radius+5,cy-radius+5,(radius-5)*2,(radius-5)*2);
-    juce::Path track;track.addCentredArc(cx,cy,radius-2,radius-2,0,start,end,true);
-    g.setColour(juce::Colour(0xff344153));g.strokePath(track,juce::PathStrokeType(3));
-    juce::Path active;active.addCentredArc(cx,cy,radius-2,radius-2,0,start,angle,true);
-    g.setColour(slider.findColour(juce::Slider::rotarySliderFillColourId));g.strokePath(active,juce::PathStrokeType(3.3f));
-    juce::Path pointer;pointer.addRoundedRectangle(-1.5f,-radius+10,3,11,1.5f);g.fillPath(pointer,juce::AffineTransform::rotation(angle).translated(cx,cy));
+void NerveLook::drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float position,float start,float end,juce::Slider& slider){
+    auto area=juce::Rectangle<float>(float(x),float(y),float(w),float(h)).reduced(8);
+    const float r=std::min(area.getWidth(),area.getHeight())*.5f,cx=area.getCentreX(),cy=area.getCentreY(),angle=start+position*(end-start);
+    g.setGradientFill(juce::ColourGradient(raised.brighter(.08f),cx,cy-r,panel.darker(.3f),cx,cy+r,false));
+    g.fillEllipse(cx-r*.7f,cy-r*.7f,r*1.4f,r*1.4f);g.setColour(line);g.drawEllipse(cx-r*.7f,cy-r*.7f,r*1.4f,r*1.4f,1);
+    juce::Path track;track.addCentredArc(cx,cy,r*.88f,r*.88f,0,start,end,true);g.setColour(line);g.strokePath(track,juce::PathStrokeType(3.5f));
+    float from=start;if(slider.getMinimum()<0&&slider.getMaximum()>0)from=start+float(slider.valueToProportionOfLength(0))*(end-start);
+    juce::Path value;value.addCentredArc(cx,cy,r*.88f,r*.88f,0,std::min(from,angle),std::max(from,angle),true);
+    g.setColour(accent.withAlpha(slider.isMouseOverOrDragging()?1.f:.85f));g.strokePath(value,juce::PathStrokeType(3.5f));
+    g.setColour(text);g.drawLine(cx+std::sin(angle)*r*.18f,cy-std::cos(angle)*r*.18f,cx+std::sin(angle)*r*.6f,cy-std::cos(angle)*r*.6f,2.4f);
+    g.setColour(accent);g.fillEllipse(cx+std::sin(angle)*r*.88f-3,cy-std::cos(angle)*r*.88f-3,6,6);
 }
-EgoNerveEditor::Knob::Knob(EgoNerveProcessor& p,const char* id,const char* name,const char* help,juce::Colour color){
-    slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);slider.setTextBoxStyle(juce::Slider::TextBoxBelow,false,94,22);
-    slider.setColour(juce::Slider::rotarySliderFillColourId,color);slider.setTooltip(help);
+void NerveLook::drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour&,bool hot,bool down){
+    auto area=button.getLocalBounds().toFloat().reduced(1);g.setColour(button.getToggleState()?accent.withAlpha(down?.7f:.9f):(hot?raised.brighter(.12f):raised));g.fillRoundedRectangle(area,4);
+    g.setColour(hot||button.getToggleState()?accent:line);g.drawRoundedRectangle(area,4,1);
+}
+void NerveLook::drawToggleButton(juce::Graphics& g,juce::ToggleButton& button,bool hot,bool){
+    auto box=juce::Rectangle<float>(3,float(button.getHeight())*.5f-7,14,14);g.setColour(button.getToggleState()?accent.withAlpha(.15f):bg);g.fillRoundedRectangle(box,3);
+    g.setColour(hot?accent:line);g.drawRoundedRectangle(box,3,1);
+    if(button.getToggleState()){g.setColour(accent);g.drawLine(box.getX()+3,box.getY()+7,box.getX()+6,box.getY()+10,1.7f);g.drawLine(box.getX()+6,box.getY()+10,box.getRight()-2,box.getY()+3,1.7f);}
+    g.setColour(button.getToggleState()?text:dim);g.setFont(juce::FontOptions("Consolas",11,juce::Font::plain));g.drawText(button.getButtonText(),23,0,button.getWidth()-25,button.getHeight(),juce::Justification::centredLeft);
+}
+void NerveLook::drawComboBox(juce::Graphics& g,int w,int h,bool,int,int,int,int,juce::ComboBox&){
+    auto area=juce::Rectangle<float>(.5f,.5f,float(w)-1,float(h)-1);g.setColour(raised);g.fillRoundedRectangle(area,4);g.setColour(line);g.drawRoundedRectangle(area,4,1);
+    juce::Path arrow;arrow.startNewSubPath(float(w)-20,float(h)*.43f);arrow.lineTo(float(w)-15,float(h)*.58f);arrow.lineTo(float(w)-10,float(h)*.43f);g.setColour(accent);g.strokePath(arrow,juce::PathStrokeType(1.6f));
+}
+juce::Label* NerveLook::createSliderTextBox(juce::Slider&){
+    auto* label=new juce::Label;label->setJustificationType(juce::Justification::centred);label->setFont(juce::FontOptions("Consolas",12,juce::Font::plain));
+    label->setColour(juce::Label::textColourId,text);label->setColour(juce::Label::textWhenEditingColourId,text);
+    label->setColour(juce::Label::backgroundColourId,juce::Colours::transparentBlack);label->setColour(juce::Label::backgroundWhenEditingColourId,raised);
+    label->setColour(juce::Label::outlineWhenEditingColourId,accent);return label;
+}
+
+EgoNerveEditor::Knob::Knob(EgoNerveProcessor& p,const char* id,const char* name,const char* help){
+    slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);slider.setTextBoxStyle(juce::Slider::TextBoxBelow,false,110,22);slider.setTooltip(help);
     attachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,id,slider);
     const juce::String key(id);
     slider.textFromValueFunction=[key,&p](double value){
         if(key=="tune")return juce::String(value,0)+" Hz";
         if(key=="grain"){
-            if(p.state.getRawParameterValue("sync")->load()>=.5f){const std::array<const char*,5> divisions{"1/32","1/16","1/8","1/8 D","1/4"};return juce::String(divisions[std::size_t(juce::jlimit(0,4,int(std::round((value-25)/215*4))))]);}
+            if(p.state.getRawParameterValue("sync")->load()>=.5f){constexpr std::array<const char*,5> grid{"1/32","1/16","1/8","1/8 D","1/4"};return juce::String(grid[std::size_t(juce::jlimit(0,4,int(std::round((value-25)/215*4))))]);}
             return juce::String(value,0)+" ms";
         }
         if(key=="decay")return juce::String(value,2)+" s";
@@ -39,79 +67,107 @@ EgoNerveEditor::Knob::Knob(EgoNerveProcessor& p,const char* id,const char* name,
         if(key=="material")return juce::String(value*100,0)+"% glass";
         return juce::String(value*100,0)+"%";
     };
-    slider.valueFromTextFunction=[key](juce::String text){
-        if(key=="grain"&&text.contains("/")){const std::array<juce::String,5> divisions{"1/32","1/16","1/8","1/8 D","1/4"};for(std::size_t i=0;i<divisions.size();++i)if(text.trim()==divisions[i])return 25+215.0*i/4;}
-        const double value=text.retainCharacters("0123456789.-").getDoubleValue();return (key=="tune"||key=="grain"||key=="decay"||key=="output")?value:value*.01;
+    slider.valueFromTextFunction=[key](juce::String value){
+        if(key=="grain"&&value.contains("/")){const std::array<juce::String,5> grid{"1/32","1/16","1/8","1/8 D","1/4"};for(std::size_t i=0;i<grid.size();++i)if(value.trim()==grid[i])return 25+215.0*i/4;}
+        const double number=value.retainCharacters("0123456789.-").getDoubleValue();return key=="tune"||key=="grain"||key=="decay"||key=="output"?number:number*.01;
     };
-    label.setText(name,juce::dontSendNotification);label.setJustificationType(juce::Justification::centred);label.setColour(juce::Label::textColourId,muted);
-    label.setFont(juce::FontOptions(11.5f));addAndMakeVisible(slider);addAndMakeVisible(label);
-    slider.updateText();
+    slider.updateText();label.setText(name,juce::dontSendNotification);label.setJustificationType(juce::Justification::centred);label.setFont(juce::FontOptions("Consolas",11,juce::Font::plain));
+    addAndMakeVisible(slider);addAndMakeVisible(label);
 }
-void EgoNerveEditor::Knob::resized(){auto area=getLocalBounds();label.setBounds(area.removeFromBottom(19));slider.setBounds(area);}
+void EgoNerveEditor::Knob::resized(){auto area=getLocalBounds();label.setBounds(area.removeFromBottom(20));slider.setBounds(area);}
+EgoNerveEditor::Layer::Layer(EgoNerveProcessor& p,NerveLook& lf,int number):Button(titles[std::size_t(number)]),look(lf),index(number){
+    setClickingTogglesState(true);setRadioGroupId(713);amount.setSliderStyle(juce::Slider::LinearHorizontal);amount.setTextBoxStyle(juce::Slider::NoTextBox,true,0,0);
+    attachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,EgoNerveProcessor::parameterIds[std::size_t(index*3)],amount);
+    addAndMakeVisible(amount);
+}
+void EgoNerveEditor::Layer::resized(){amount.setBounds(12,getHeight()-30,getWidth()-24,20);}
+void EgoNerveEditor::Layer::paintButton(juce::Graphics& g,bool hot,bool){
+    g.setColour(getToggleState()?look.raised:look.panel);g.fillRect(getLocalBounds());g.setColour(getToggleState()?look.accent:(hot?look.accent.withAlpha(.4f):look.line));g.drawRect(getLocalBounds(),1);
+    g.setColour(look.accent.withAlpha(.25f+juce::jlimit(0.f,.75f,activity*8)));g.fillRect(8,13,3,20);
+    g.setColour(getToggleState()?look.text:look.dim);g.setFont(juce::FontOptions("Consolas",13,juce::Font::bold));g.drawText(titles[std::size_t(index)],19,10,getWidth()-74,22,juce::Justification::centredLeft);
+    g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",11,juce::Font::plain));g.drawText(juce::String(amount.getValue()*100,0)+"%",getWidth()-56,10,44,22,juce::Justification::centredRight);
+    g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText(descriptions[std::size_t(index)],19,34,getWidth()-30,16,juce::Justification::centredLeft);
+}
 EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),processor(p){
     setLookAndFeel(&look);
-    const std::array<const char*,15> names{"AMOUNT","CHARACTER","FOCUS","AMOUNT","TUNE","MATERIAL","AMOUNT","GRAIN SIZE","MOTION","AMOUNT","DECAY","SMEAR","EFFECT","OUTPUT","KEEP ATTACK"};
-    const std::array<const char*,15> help{
-        "Add frequency-dependent roughness.","Blend existing grain with generated sidebands.","Move the roughness focus from low mids to brighter detail.",
-        "Excite a bank of ringing metal resonances.","Set the base resonance frequency.","Morph resonances from iron-like to glass-like ratios.",
-        "Scatter small pieces of the incoming sound into its tail.","Grain duration. With Sync on: 1/32, 1/16, 1/8, dotted 1/8, or 1/4.","Add reversed grains, pitch intervals and time variation.",
-        "Add a sustained spectral shadow.","Time for the shadow to fade by 60 dB after input stops.","Spread energy around nearby spectral bins.",
-        "Blend the added texture over your original signal.","Final output trim.","Reduce added texture during new attacks."};
-    for(std::size_t i=0;i<knobs.size();++i){
-        knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],help[i],i<12?colors[i/3]:white);
-        addAndMakeVisible(*knobs[i]);
-    }
+    const std::array<const char*,15> names{"AMOUNT","CHARACTER","FOCUS","AMOUNT","TUNE","MATERIAL","AMOUNT","GRAIN SIZE","MOTION","AMOUNT","RELEASE","SMEAR","","OUTPUT","KEEP ATTACK"};
+    const std::array<const char*,15> tips{
+        "Add frequency-dependent roughness.","Blend existing grain with generated beating.","Move the focus from low mids to brighter detail.",
+        "Excite resonances derived from real object recordings.","Transpose the body resonance frequencies.","Blend the recorded metal bowl and glass jar character.",
+        "Forward grains with a quiet layer of recorded surface texture.","Grain duration; Sync uses the project's tempo.","Add forward pitch intervals and time variation.",
+        "Hold and smear spectral components without a room model.","Release time of spectral memory.","Spread energy into nearby spectral bins.","","Final output trim.","Reduce texture at the start of notes and hits."};
+    for(std::size_t i=0;i<knobs.size();++i)if(i!=12){knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],tips[i]);addAndMakeVisible(*knobs[i]);}
+    for(int i=0;i<4;++i){layers[std::size_t(i)]=std::make_unique<Layer>(p,look,i);layers[std::size_t(i)]->onClick=[this,i]{selectLayer(i);};addAndMakeVisible(*layers[std::size_t(i)]);}
     for(int i=0;i<p.getNumPrograms();++i)presets.addItem(p.getProgramName(i),i+1);
-    presets.setSelectedId(p.getCurrentProgram()+1,juce::dontSendNotification);
-    presets.onChange=[this]{if(presets.getSelectedId()>0)processor.setCurrentProgram(presets.getSelectedId()-1);};
+    presets.setSelectedId(p.getCurrentProgram()+1,juce::dontSendNotification);presets.onChange=[this]{if(presets.getSelectedId()>0)processor.setCurrentProgram(presets.getSelectedId()-1);};
     previous.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+processor.getNumPrograms()-1)%processor.getNumPrograms());};
     next.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+1)%processor.getNumPrograms());};
-    for(auto* component:std::array<juce::Component*,7>{&presets,&previous,&next,&sync,&hold,&bass,&bypass})addAndMakeVisible(component);
-    buttons[0]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"sync",sync);
-    buttons[1]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",hold);
-    buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);
-    buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
-    sync.setTooltip("Lock Scatter grain length to the host tempo.");hold.setTooltip("Hold the live spectrum. Release to let it fade.");
-    bass.setTooltip("Keep the added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
-    setSize(1040,690);setResizable(true,false);setResizeLimits(960,680,1400,930);
-    startTimerHz(24);
+    for(auto* c:std::array<juce::Component*,7>{&presets,&previous,&next,&sync,&hold,&bass,&bypass})addAndMakeVisible(c);
+    buttons[0]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"sync",sync);buttons[1]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",hold);
+    buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
+    sync.setTooltip("Grain length follows the host tempo.");hold.setTooltip("Hold the current spectrum. Release to let it fade.");bass.setTooltip("Keep added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
+    selectTheme(nerveui::savedTheme());selectLayer(0);setSize(1040,760);setResizable(true,false);setResizeLimits(960,720,1440,1000);startTimerHz(30);
 }
 EgoNerveEditor::~EgoNerveEditor(){stopTimer();setLookAndFeel(nullptr);}
+void EgoNerveEditor::selectTheme(int index,bool persist){
+    theme=juce::jlimit(0,nerveui::themeCount()-1,index);look.applyTheme(theme);
+    for(auto& knob:knobs)if(knob){knob->label.setColour(juce::Label::textColourId,look.dim);knob->slider.setColour(juce::Slider::textBoxTextColourId,look.text);knob->slider.sendLookAndFeelChange();}
+    if(persist)nerveui::saveTheme(theme);sendLookAndFeelChange();repaint();
+}
+void EgoNerveEditor::selectLayer(int index){
+    selected=juce::jlimit(0,3,index);for(int i=0;i<4;++i)layers[std::size_t(i)]->setToggleState(i==selected,juce::dontSendNotification);
+    for(int i=0;i<12;++i)knobs[std::size_t(i)]->setVisible(i/3==selected);
+    sync.setVisible(selected==2);hold.setVisible(selected==3);if(getWidth()>0&&getHeight()>0)resized();repaint();
+}
+void EgoNerveEditor::mouseDown(const juce::MouseEvent& event){if(titleArea.contains(event.getPosition()))selectTheme((theme+1)%nerveui::themeCount(),true);}
+void EgoNerveEditor::mouseMove(const juce::MouseEvent& event){setMouseCursor(titleArea.contains(event.getPosition())?juce::MouseCursor::PointingHandCursor:juce::MouseCursor::NormalCursor);}
 void EgoNerveEditor::resized(){
-    const int margin=26,gap=16,cardWidth=(getWidth()-margin*2-gap)/2,cardHeight=(getHeight()-260-gap)/2;
-    for(int i=0;i<4;++i){cards[std::size_t(i)]={margin+(i%2)*(cardWidth+gap),102+(i/2)*(cardHeight+gap),cardWidth,cardHeight};
-        auto inner=cards[std::size_t(i)].reduced(14);inner.removeFromTop(43);inner.removeFromBottom(10);
-        const int knobWidth=inner.getWidth()/3;for(int k=0;k<3;++k)knobs[std::size_t(i*3+k)]->setBounds(inner.getX()+k*knobWidth,inner.getY(),knobWidth,inner.getHeight());
-    }
-    presets.setBounds(getWidth()-380,30,260,32);previous.setBounds(getWidth()-112,30,31,32);next.setBounds(getWidth()-76,30,31,32);
-    auto bottom=juce::Rectangle<int>(margin,getHeight()-137,getWidth()-margin*2,105);
-    for(int i=0;i<3;++i)knobs[std::size_t(i+12)]->setBounds(bottom.getX()+i*130,bottom.getY(),124,105);
-    bass.setBounds(bottom.getX()+425,bottom.getY()+14,145,25);bypass.setBounds(bottom.getX()+425,bottom.getY()+51,145,25);
-    sync.setBounds(cards[2].getRight()-91,cards[2].getY()+11,78,25);hold.setBounds(cards[3].getRight()-91,cards[3].getY()+11,78,25);
+    titleArea={18,13,270,66};presets.setBounds(getWidth()-378,27,252,31);previous.setBounds(getWidth()-118,27,32,31);next.setBounds(getWidth()-80,27,32,31);
+    const int margin=18,left=208,gap=18,x=margin+left+gap,width=getWidth()-x-margin;
+    const int tabHeight=(getHeight()-300)/4;
+    for(int i=0;i<4;++i)layers[std::size_t(i)]->setBounds(margin,106+i*(tabHeight+8),left,tabHeight);
+    sourceArea={x,106,width,230};controlArea={x,350,width,getHeight()-520};globalArea={x,getHeight()-155,width,124};
+    auto controls=controlArea.reduced(20);controls.removeFromTop(35);const int knobWidth=controls.getWidth()/3;
+    for(int k=0;k<3;++k)knobs[std::size_t(selected*3+k)]->setBounds(controls.getX()+k*knobWidth,controls.getY(),knobWidth,controls.getHeight()-12);
+    knobs[13]->setBounds(globalArea.getX()+8,globalArea.getY()+4,120,111);knobs[14]->setBounds(globalArea.getX()+140,globalArea.getY()+4,120,111);
+    bass.setBounds(globalArea.getX()+286,globalArea.getY()+24,128,25);bypass.setBounds(globalArea.getX()+286,globalArea.getY()+68,128,25);
+    sync.setBounds(controlArea.getRight()-100,controlArea.getY()+12,85,24);hold.setBounds(sync.getBounds());
+}
+void EgoNerveEditor::drawSource(juce::Graphics& g){
+    panel(g,sourceArea,look);auto area=sourceArea.reduced(18);
+    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",10,juce::Font::plain));g.drawText("RECORDED BODY / LIVE TEXTURE",area.removeFromTop(20),juce::Justification::centredLeft);
+    const float material=processor.state.getRawParameterValue("material")->load();
+    g.setColour(look.text);g.setFont(juce::FontOptions(12));g.drawText("Metal bowl  /  Glass jar",area.removeFromTop(22),juce::Justification::centredLeft);
+    auto graph=area.toFloat().reduced(0,12);graph.removeFromBottom(14);g.setColour(look.line.withAlpha(.7f));
+    for(int i=0;i<5;++i){const float x=graph.getX()+graph.getWidth()*i/4;g.drawVerticalLine(int(x),graph.getY(),graph.getBottom());}
+    g.drawHorizontalLine(int(graph.getCentreY()),graph.getX(),graph.getRight());
+    const auto& envelope=nerve::natural::library().envelope;juce::Path shape;
+    for(std::size_t i=0;i<envelope[0].size();++i){const float value=envelope[0][i]+material*(envelope[1][i]-envelope[0][i]);const float x=graph.getX()+graph.getWidth()*float(i)/127,y=graph.getCentreY()-value*graph.getHeight()*.48f;if(i==0)shape.startNewSubPath(x,y);else shape.lineTo(x,y);}
+    g.setColour(look.accent.withAlpha(.85f));g.strokePath(shape,juce::PathStrokeType(1.5f));
+    juce::Path reflected;for(std::size_t i=0;i<envelope[0].size();++i){const float value=envelope[0][i]+material*(envelope[1][i]-envelope[0][i]);const float x=graph.getX()+graph.getWidth()*float(i)/127,y=graph.getCentreY()+value*graph.getHeight()*.48f;if(i==0)reflected.startNewSubPath(x,y);else reflected.lineTo(x,y);}
+    g.setColour(look.accent2.withAlpha(.55f));g.strokePath(reflected,juce::PathStrokeType(1));
+    if(pulse>.001f){const float x=graph.getX()+graph.getWidth()*pulse;g.setColour(look.blood.withAlpha(std::min(.8f,inMeter*3)));g.drawVerticalLine(int(x),graph.getY(),graph.getBottom());}
+    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));for(int i=0;i<5;++i)g.drawText(juce::String(i*225)+" ms",int(graph.getX()+graph.getWidth()*i/4)-20,int(graph.getBottom())+6,48,14,juce::Justification::centred);
 }
 void EgoNerveEditor::paint(juce::Graphics& g){
-    g.fillAll(background);g.setColour(white);g.setFont(juce::FontOptions(29,juce::Font::bold));g.drawText("EGO NERVE",26,24,285,38,juce::Justification::centredLeft);
-    g.setFont(juce::FontOptions(11));g.setColour(muted);g.drawText("TEXTURE / RESONANCE / SPECTRAL MEMORY",28,65,430,18,juce::Justification::centredLeft);
-    const std::array<const char*,4> titles{"01  NERVE","02  METAL","03  SCATTER","04  SHADOW"};
-    const std::array<const char*,4> subtitles{"Roughness and beating","Tuned ringing body","Broken moving fragments","A shadow that outlives the note"};
-    for(int i=0;i<4;++i){const auto card=cards[std::size_t(i)].toFloat();g.setColour(panel);g.fillRoundedRectangle(card,12);
-        g.setColour(colors[std::size_t(i)].withAlpha(.2f+std::min(.7f,lights[std::size_t(i)]*5)));g.fillRoundedRectangle(card.getX()+15,card.getY()+16,4,22,2);
-        g.setColour(colors[std::size_t(i)]);g.setFont(juce::FontOptions(14,juce::Font::bold));g.drawText(titles[std::size_t(i)],int(card.getX())+28,int(card.getY())+12,190,20,juce::Justification::centredLeft);
-        g.setColour(muted);g.setFont(juce::FontOptions(11));g.drawText(subtitles[std::size_t(i)],int(card.getX())+28,int(card.getY())+34,int(card.getWidth())-45,18,juce::Justification::centredLeft);
+    g.fillAll(look.bg);g.setColour(look.accent);g.fillRect(18,26,8,21);g.setColour(look.text);g.setFont(juce::FontOptions("Segoe UI",25,juce::Font::bold));g.drawText("EGO NERVE",35,18,235,38,juce::Justification::centredLeft);
+    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));g.drawText(juce::String(nerveui::palette(theme).name)+" / click EGO NERVE to change colour",35,62,420,18,juce::Justification::centredLeft);
+    g.drawText("V" JucePlugin_VersionString " / TEST",getWidth()-180,68,145,18,juce::Justification::centredRight);
+    drawSource(g);panel(g,controlArea,look);g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",14,juce::Font::bold));g.drawText(titles[std::size_t(selected)],controlArea.getX()+20,controlArea.getY()+13,230,23,juce::Justification::centredLeft);
+    panel(g,globalArea,look);
+    const int meterX=globalArea.getRight()-250,meterY=globalArea.getY()+33;
+    for(int i=0;i<2;++i){const float value=i?outMeter:inMeter;const float db=juce::Decibels::gainToDecibels(value,-60.f);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));g.setColour(look.dim);g.drawText(i?"OUT":"IN",meterX-28,meterY+i*34-2,28,18,juce::Justification::centredLeft);
+        g.setColour(look.line);g.fillRect(meterX,meterY+i*34,145,10);g.setColour(value>1?look.blood:look.accent);g.fillRect(float(meterX),float(meterY+i*34),145*juce::jlimit(0.f,1.f,(db+60)/60),10.f);
+        g.setColour(look.dim);g.drawText(juce::String(db,1)+" dB",meterX+154,meterY+i*34-3,75,18,juce::Justification::centredLeft);
     }
-    const int meterX=getWidth()-325,meterY=getHeight()-116;
-    for(int i=0;i<2;++i){const float value=i?outMeter:inMeter;g.setColour(muted);g.setFont(juce::FontOptions(10));g.drawText(i?"OUT":"IN",meterX,meterY+i*35,32,16,juce::Justification::centredLeft);
-        g.setColour(panel);g.fillRoundedRectangle(float(meterX+38),float(meterY+i*35),195,13,3);
-        const float db=juce::Decibels::gainToDecibels(value,-60.f),width=juce::jlimit(0.f,1.f,(db+60)/60)*195;
-        g.setColour(value>1?juce::Colour(0xffff6d75):colors[0]);g.fillRoundedRectangle(float(meterX+38),float(meterY+i*35),width,13,3);
-        g.setColour(muted);g.drawText(juce::String(db,1)+" dB",meterX+240,meterY+i*35-2,64,20,juce::Justification::centredLeft);
-    }
-    g.setColour(muted.withAlpha(.7f));g.setFont(juce::FontOptions(10));g.drawText("EgoNerve " JucePlugin_VersionString "  /  TEST BUILD",26,getHeight()-24,500,15,juce::Justification::centredLeft);
+    g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));g.drawText("MIX 100%",18,getHeight()-119,208,25,juce::Justification::centredLeft);
+    g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText("Control each layer with Amount",18,getHeight()-90,208,22,juce::Justification::centredLeft);
+    g.drawText("EgoNerve / recorded materials / spectral memory",18,getHeight()-22,600,15,juce::Justification::centredLeft);
 }
 void EgoNerveEditor::timerCallback(){
     const int program=processor.getCurrentProgram();if(program!=lastPreset){lastPreset=program;presets.setSelectedId(program+1,juce::dontSendNotification);}
-    inMeter=std::max(processor.inputPeak.load(),inMeter*.86f);outMeter=std::max(processor.outputPeak.load(),outMeter*.86f);
-    knobs[7]->slider.updateText();
-    for(std::size_t i=0;i<lights.size();++i)lights[i]=std::max(processor.activity[i].load(),lights[i]*.85f);
-    repaint();
+    inMeter=std::max(processor.inputPeak.load(),inMeter*.87f);outMeter=std::max(processor.outputPeak.load(),outMeter*.87f);
+    if(inMeter>.001f)pulse=std::fmod(pulse+.025f,1.f);else pulse*=.92f;
+    for(std::size_t i=0;i<layers.size();++i){layers[i]->activity=std::max(processor.activity[i].load(),layers[i]->activity*.87f);layers[i]->repaint();}
+    knobs[7]->slider.updateText();repaint();
 }

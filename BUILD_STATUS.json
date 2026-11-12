@@ -1,12 +1,28 @@
 {
-  "version": "0.2.0",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.2.0_Test.zip",
-  "sha256": "454184d9d0b4aedbd4b3c3216bce1955764c3eb7bf90bbe58fda889abae1479c",
-  "vst3_sha256": "338120784f3441649acc98b5e266fc54e8dfb156108bed5a714bb423e54f75c7",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.2.0",
+  "version": "0.3.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3.0_Test.zip",
+  "sha256": "0f7fecf91440cec302ad170e464a80b6a462596a14066c113e5fd5c62967c766",
+  "vst3_sha256": "339e5284338a2bd3ec7bf2d65569d3356651ddcc94ce81c913a27e7fff79b962",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.3.0",
   "external_runtime_services": [],
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.3.0-20261112-035141-899591ea",
+  "previous_binary_backup_verified": true,
+  "master_mix": 1.0,
+  "embedded_recorded_materials": [
+    "metal bowl",
+    "glass jar"
+  ],
+  "recording_provenance": "C:\\Users\\nnull\\dev\\EgoNerve\\Assets\\SOURCES.json",
+  "recordings_format": "Prepared excerpts from CC0 public HQ MP3 previews; spectral peak and decay estimates, not calibrated IRs",
+  "excluded_effects": [
+    "reverse grains",
+    "Air",
+    "room reverb",
+    "room IRs"
+  ],
+  "themes": 11,
   "tests": {
     "core": "passed",
     "rack_processor_editor": "passed",
@@ -16,14 +32,16 @@
   },
   "critic": {
     "findings_fixed": [
-      "UI units and sync note formatting",
-      "slow-tempo sync without truncation",
-      "silent-channel isolation for modal strikes"
+      "Continuous interpolation between recorded-texture mip filter levels during pitch automation"
     ],
     "remaining_blockers": []
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.2",
-  "screenshot": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.2.png",
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.3",
+  "screenshots": {
+    "default": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3.png",
+    "blue": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3_Blue.png",
+    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.3_White.png"
+  },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
   "windows_10_live_test": false

@@ -1,17 +1,14 @@
-﻿# EgoNerve 0.2.0 — texture effect
+﻿# EgoNerve 0.3.0 — recorded-material texture effect
 
-A Windows x64 VST3 effect with four parallel sound layers:
+Windows x64 VST3 with Nerve roughness, recorded-body resonances, forward grains and spectral memory. Master Mix is fixed at100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
-- Nerve: frequency-dependent roughness and beating.
-- Metal: struck and driven modal resonances, with tuning and iron/glass interpolation.
-- Scatter: short overlapping grains, reverse/pitch motion and optional host-tempo sync.
-- Shadow: STFT spectral memory, variable decay, spectral blur and Hold.
+Metal resonance ratios, weights and damping estimates come from actual CC0 recordings of a metal bowl and glass jar placed on a table. Scatter adds short pitched excerpts from the same recordings, linked to input channel energy. Assets are embedded, with mipmapped lowpass versions prepared before processing. These are real object recordings and spectral estimates, not calibrated impulse responses. There are no room IRs, Air, room reverb or reversed grains.
 
-The original signal stays in the path. Effect controls the added layer; Keep Bass and Keep Attack restrict its influence on the sub range and transients. Output is a manual trim, with level meters. There is no automatic loudness matching in the live processor. Demo comparisons are level-matched separately.
+The editor uses the EgoAir/EgoGen palette and control style: left layer selection, source envelope, detail controls and11colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
 
-Eight factory programs are included. Parameters and factory selection save in host projects. Hold spectrum and live grain history are transient processing memory, not serialized recordings; after reloading, incoming audio populates them again.
+Eight programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
 
-Build with the JUCE checkout supplied through JUCE_PATH:
+Build:
 
 ```sh
 cmake -S . -B build -DJUCE_PATH=/path/to/JUCE
@@ -21,6 +18,6 @@ python Test/render_rack_demos.py
 python Test/package_test.py
 ```
 
-The original 0.1 sound experiment is preserved in local Git commit a209c55. Its roughness starting point is Hoffman/Cook, [Real-time dissonancizers](https://www.dafx.de/paper-archive/2008/papers/dafx08_30.pdf), DAFx 2008. The additional rack is our own implementation. No claim of being the first implementation of these effect categories is made.
+Recording provenance and hashes: [Assets/SOURCES.json](Assets/SOURCES.json), [credits](Assets/CREDITS.txt). Rebuild source assets using Test/prepare_recordings.py with the cached public previews in Music/EgoNerve/_source_recordings.
 
-This is a test build. The automated host is separate from FL Studio; musical usefulness and live host behaviour need user audition.
+Earlier prototypes are preserved in local Git (0.1 a209c55;0.2 0025c3c). Roughness starting point: Hoffman/Cook, [Real-time dissonancizers](https://www.dafx.de/paper-archive/2008/papers/dafx08_30.pdf), DAFx2008. No claim to invent the underlying effect categories. This is a test build; automated checks do not establish musical taste or live FL/Windows10 acceptance.

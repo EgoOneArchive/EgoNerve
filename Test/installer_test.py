@@ -1,8 +1,9 @@
 """Exercise the EgoNerve test installer without touching installed plugins."""
-import hashlib,json,os,subprocess,tempfile,zipfile
+import hashlib,json,os,re,subprocess,tempfile,zipfile
 from pathlib import Path
 
-archive=Path.home()/'Music/EgoNerve/EgoNerve_0.2.0_Test.zip'
+version=re.search(r'project\(EgoNerve VERSION ([\d.]+)',(Path(__file__).resolve().parents[1]/'CMakeLists.txt').read_text()).group(1)
+archive=Path.home()/('Music/EgoNerve/EgoNerve_'+version+'_Test.zip')
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 checks=[]
 with tempfile.TemporaryDirectory(prefix='EgoNerve installer test ') as temporary:

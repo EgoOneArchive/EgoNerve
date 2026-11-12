@@ -1,6 +1,6 @@
 """Audition the compiled VST3 itself, not a separate approximation."""
 import importlib.util
-import json
+import json,re
 from pathlib import Path
 import subprocess
 import numpy as np
@@ -11,9 +11,10 @@ spec=importlib.util.spec_from_file_location('audition',ROOT/'Test/render_auditio
 audition=importlib.util.module_from_spec(spec);spec.loader.exec_module(audition)
 host=ROOT/'build/EgoNerveHost_artefacts/Release/EgoNerveHost.exe'
 plugin=ROOT/'build/EgoNerve_artefacts/Release/VST3/EgoNerve.vst3'
-out=ROOT/'Audition/v0.2'
+version=re.search(r'project\(EgoNerve VERSION ([\d.]+)',(ROOT/'CMakeLists.txt').read_text()).group(1)
+out=ROOT/('Audition/v'+'.'.join(version.split('.')[:2]))
 out.mkdir(parents=True,exist_ok=True)
-report={'version':'0.2.0','rendered_through':'actual VST3 binary in JUCE host','human_listening_approval':False,'comparisons':{}}
+report={'version':version,'rendered_through':'actual VST3 binary in JUCE host','human_listening_approval':False,'comparisons':{}}
 cases=(('cowbell',0,'Rust Bell'),('synth',2,'Haunted Lead'),('808',3,'Hollow 808'))
 for source,program,name in cases:
     dry_file=ROOT/('Audition/source/'+source+'_dry.wav')

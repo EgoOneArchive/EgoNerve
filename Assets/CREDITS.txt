@@ -1,0 +1,14 @@
+Real object recordings used by EgoNerve
+
+Metal bowl — JonnyRuss01
+https://freesound.org/people/JonnyRuss01/sounds/478202/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Glass jar placed on a table — FOSSarts
+https://freesound.org/people/FOSSarts/sounds/761909/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Short excerpts were taken from the public HQ MP3 previews, converted to mono,
+filtered, faded and normalized. Source URLs, hashes, crop times and derived
+resonance estimates are recorded in SOURCES.json. These are recordings of
+real object sounds, not calibrated impulse responses or room models.

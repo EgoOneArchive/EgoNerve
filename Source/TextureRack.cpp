@@ -1,4 +1,5 @@
 #include "TextureRack.h"
+#include "RecordedModels.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -35,10 +36,9 @@ float TextureRack::Mode::tick(float input,int channel){
     return float(real);
 }
 
-TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate){
-    // At 40 BPM a quarter-note grain is 1.5 s. A reversed octave-up grain
-    // must keep its oldest sample until the writer has advanced another 1.5 s.
-    delay.resize(std::size_t(rate*5.2)+8);
+TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),recordings(natural::library()){
+    // Forward grains only. At 40 BPM, octave-up playback needs 1.5 s history.
+    delay.resize(std::size_t(rate*2.2)+8);
     smooth=1-std::exp(-1/(rate*0.020));
     constexpr std::array<double,4> q{0.509795579,0.601344887,0.899976223,2.562915448};
     for(std::size_t i=0;i<q.size();++i){preHighpass[i].highpass(rate,170,q[i]);postHighpass[i].highpass(rate,170,q[i]);}
@@ -46,7 +46,8 @@ TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleR
     reset();
 }
 void TextureRack::reset(){
-    current=target;nerveEngine.setParameters({target.nerve,target.character,target.focus,0});nerveEngine.reset();
+    current=target;current.mix=target.bypass?0.f:1.f;current.outputDb=target.bypass?0.f:target.outputDb;
+    nerveEngine.setParameters({target.nerve,target.character,target.focus,0});nerveEngine.reset();
     for(auto& f:preHighpass)f.clear();for(auto& f:postHighpass)f.clear();for(auto& m:modes)m.clear();
     std::fill(delay.begin(),delay.end(),std::array<float,2>{});grains={};writePosition=totalSamples=0;
     rng=0x6e657276;grainCountdown=0;inputEnvelope=fastPower=slowPower=0;channelFastPower={};attackGate=1;attackHold=0;sinceOnset=int(rate);onsetArmed=true;
@@ -59,20 +60,20 @@ void TextureRack::setParameters(RackParameters p,double tempo){
     p.metal=unit(p.metal);p.tune=bounded(p.tune,110,1800,440);p.material=unit(p.material);
     p.scatter=unit(p.scatter);p.grainMs=bounded(p.grainMs,25,240,85);p.motion=unit(p.motion);
     p.shadow=unit(p.shadow);p.decay=bounded(p.decay,0.25f,8,2);p.smear=unit(p.smear);
-    p.mix=unit(p.mix);p.outputDb=bounded(p.outputDb,-24,6);p.attack=unit(p.attack);p.protect=unit(p.protect);
+    p.mix=1;p.outputDb=bounded(p.outputDb,-24,6);p.attack=unit(p.attack);p.protect=unit(p.protect);
     target=p;bpm=std::isfinite(tempo)?std::clamp(tempo,40.0,300.0):132;
     nerveEngine.setParameters({p.nerve,p.character,p.focus,0});
 }
 void TextureRack::updateModes(){
-    constexpr std::array<double,8> iron{1,1.48,2.07,2.63,3.69,4.17,5.23,6.71};
-    constexpr std::array<double,8> glass{1,2.32,3.84,5.11,6.82,9.18,11.7,14.3};
+    const auto& metal=recorded::models[0];const auto& glass=recorded::models[1];
     for(std::size_t i=0;i<modes.size();++i){
-        auto& mode=modes[i];const double ratio=iron[i]+current.material*(glass[i]-iron[i]);
+        auto& mode=modes[i];const double ratio=metal.ratio[i]+current.material*(glass.ratio[i]-metal.ratio[i]);
         const double frequency=std::min(current.tune*ratio,rate*0.43);
-        const double seconds=(0.30+1.4*current.material)/std::pow(ratio,0.38);
+        const double seconds=metal.decay[i]+current.material*(glass.decay[i]-metal.decay[i]);
         const double r=std::exp(std::log(0.001)/(seconds*rate));
         mode.c1=r*std::cos(2*pi*frequency/rate);mode.c2=r*std::sin(2*pi*frequency/rate);
-        mode.strikeWeight=current.tune*ratio>=rate*0.43?0:1/std::sqrt(ratio);
+        const double measuredWeight=metal.weight[i]+current.material*(glass.weight[i]-metal.weight[i]);
+        mode.strikeWeight=current.tune*ratio>=rate*0.43?0:measuredWeight/std::sqrt(ratio);
         mode.drive=2*(1-r)*1.7*mode.strikeWeight;
     }
 }
@@ -94,11 +95,12 @@ std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
                 constexpr std::array<int,7> intervals{0,0,0,7,-7,12,-12};
                 const int interval=intervals[std::min(6,int(random()*7))];
                 const double pitch=std::pow(2.0,interval*current.motion/12.0);
-                const bool reverse=random()<0.40*current.motion;
-                const double actual=std::max(back,reverse?4:std::max(0.0,pitch-1)*duration+4);
-                const double needed=actual+(reverse?pitch*duration:0)+4;
-                if(totalSamples>needed&&actual+(reverse?1+pitch:std::max(0.0,1-pitch))*duration+4<delay.size()){
-                    *available={true,double(writePosition)-actual,pitch*(reverse?-1:1),0,duration};
+                const double actual=std::max(back,std::max(0.0,pitch-1)*duration+4);
+                const double needed=actual+4;
+                if(totalSamples>needed&&actual+std::max(0.0,1-pitch)*duration+4<delay.size()){
+                    *available={true,double(writePosition)-actual,pitch,0,duration};
+                    available->recordingPosition=random()*recordings.samples[0][0].size();
+                    for(int ch=0;ch<2;++ch)available->recordingGain[ch]=float(std::min(.4,.35*std::sqrt(channelFastPower[ch])));
                     while(available->position<0)available->position+=delay.size();
                 }
             }
@@ -111,7 +113,12 @@ std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
         const double weight=0.5-0.5*std::cos(2*pi*grainPhase);
         const auto first=std::size_t(grain.position)%delay.size(),second=(first+1)%delay.size();
         const double fraction=grain.position-std::floor(grain.position);
-        for(int channel=0;channel<2;++channel)result[channel]+=float((delay[first][channel]*(1-fraction)+delay[second][channel]*fraction)*weight);
+        const double reference=recordings.referenceHz[0]+current.material*(recordings.referenceHz[1]-recordings.referenceHz[0]);
+        const double recordedStep=grain.step*(48000/rate)*current.tune/reference;
+        const float metal=recordings.read(0,grain.recordingPosition,recordedStep),glass=recordings.read(1,grain.recordingPosition,recordedStep);
+        const float realTexture=metal+current.material*(glass-metal);
+        for(int channel=0;channel<2;++channel)result[channel]+=float((delay[first][channel]*(1-fraction)+delay[second][channel]*fraction+realTexture*grain.recordingGain[channel])*weight);
+        grain.recordingPosition+=recordedStep;
         weights+=weight*weight;grain.position+=grain.step;
         while(grain.position<0)grain.position+=delay.size();
         while(grain.position>=delay.size())grain.position-=delay.size();
