@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.2.0_Test.zip",
+  "sha256": "454184d9d0b4aedbd4b3c3216bce1955764c3eb7bf90bbe58fda889abae1479c",
+  "vst3_sha256": "338120784f3441649acc98b5e266fc54e8dfb156108bed5a714bb423e54f75c7",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.2.0",
+  "external_runtime_services": [],
+  "installed": true,
+  "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
+  "tests": {
+    "core": "passed",
+    "rack_processor_editor": "passed",
+    "real_vst3_host": "passed",
+    "installed_vst3_host": "passed",
+    "installer": "4 checks passed"
+  },
+  "critic": {
+    "findings_fixed": [
+      "UI units and sync note formatting",
+      "slow-tempo sync without truncation",
+      "silent-channel isolation for modal strikes"
+    ],
+    "remaining_blockers": []
+  },
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.2",
+  "screenshot": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.2.png",
+  "human_audio_acceptance": false,
+  "live_fl_acceptance": false,
+  "windows_10_live_test": false
+}

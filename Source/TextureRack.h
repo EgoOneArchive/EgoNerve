@@ -1,0 +1,81 @@
+#pragma once
+#include "NerveCore.h"
+#include <juce_dsp/juce_dsp.h>
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace nerve {
+double scatterGrainSeconds(float milliseconds,bool sync,double bpm);
+struct RackParameters {
+    float nerve=0,character=0.5f,focus=0.5f;
+    float metal=0,tune=440,material=0.4f;
+    float scatter=0,grainMs=85,motion=0.35f;
+    float shadow=0,decay=2,smear=0.35f;
+    float mix=1,outputDb=0,attack=1,protect=1;
+    bool sync=false,freeze=false,bypass=false;
+};
+
+class TextureRack {
+public:
+    explicit TextureRack(double sampleRate);
+    void reset();
+    void setParameters(RackParameters,double bpm=132);
+    void process(const float* input,float* output,std::size_t frames);
+    std::array<float,4> activity() const {return lastActivity;}
+private:
+    struct Filter {
+        double b0=1,b1=0,b2=0,a1=0,a2=0;
+        std::array<double,2> z1{},z2{};
+        float tick(float,int);
+        void highpass(double,double,double);
+        void clear(){z1={};z2={};}
+    };
+    struct Mode {
+        double c1=0,c2=0,drive=0,strikeWeight=1;
+        std::array<double,2> y1{},y2{};
+        float tick(float,int);
+        void clear(){y1={};y2={};}
+    };
+    struct Grain {bool active=false;double position=0,step=1;int age=0,length=0;};
+    static constexpr int fftSize=2048,hopSize=512,bins=fftSize/2+1,olaSize=fftSize*4;
+    void updateModes();
+    void spectralFrame();
+    std::array<float,2> metalTick(std::array<float,2>);
+    std::array<float,2> scatterTick(std::array<float,2>);
+    std::array<float,2> shadowTick(std::array<float,2>);
+    double random();
+    double rate=48000,bpm=132,smooth=0;
+    Engine nerveEngine;
+    RackParameters target,current;
+    std::array<Filter,4> preHighpass,postHighpass;
+    std::array<Mode,8> modes;
+    std::vector<std::array<float,2>> delay;
+    std::size_t writePosition=0,totalSamples=0;
+    std::array<Grain,8> grains;
+    std::uint32_t rng=0x6e657276;
+    int grainCountdown=0;
+    double inputEnvelope=0,fastPower=0,slowPower=0,attackGate=1;
+    std::array<double,2> channelFastPower{};
+    int attackHold=0,sinceOnset=0;
+    bool onsetArmed=true;
+    juce::dsp::FFT fft{11};
+    std::array<float,fftSize> window{};
+    std::array<std::array<float,fftSize>,2> history{};
+    std::array<std::array<float,fftSize*2>,2> transform{};
+    std::array<std::array<float,olaSize>,2> overlap{};
+    std::array<std::array<float,bins>,2> held{},phase{},previousPhase{},advance{},blur{};
+    int historyPosition=0,overlapPosition=0,hop=0;
+    bool spectralValid=false;
+    std::size_t spectralSamples=0;
+    std::array<float,4> lastActivity{};
+};
+}
+
+NERVE_EXPORT void* nerve_rack_create(double sampleRate);
+NERVE_EXPORT void nerve_rack_destroy(void* rack);
+NERVE_EXPORT void nerve_rack_reset(void* rack);
+// 19 values: nerve,character,focus,metal,tune,material,scatter,grainMs,motion,
+// shadow,decay,smear,mix,outputDb,attack,protect,sync,freeze,bypass.
+NERVE_EXPORT void nerve_rack_set(void* rack,const float* values,int count,double bpm);
+NERVE_EXPORT void nerve_rack_process(void* rack,const float* input,float* output,int frames);
