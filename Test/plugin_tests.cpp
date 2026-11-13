@@ -20,6 +20,10 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         if(argc>=5)processor->setCurrentProgram(std::stoi(argv[4]));
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
         if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
+        if(argc>=6){
+            const std::array<const char*,4> layerNames{"NERVE","METAL","SCATTER","MEMORY"};const int layer=juce::jlimit(0,3,std::stoi(argv[5]));
+            for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))if(button->getButtonText()==layerNames[std::size_t(layer)]&&button->onClick)button->onClick();
+        }
         auto image=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
         juce::File target(juce::String::fromUTF8(argv[2]));target.deleteFile();auto stream=target.createOutputStream();
         require(stream!=nullptr&&juce::PNGImageFormat().writeImageToStream(image,*stream),"Editor PNG failed");
@@ -48,6 +52,28 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         p.mix=1;blocked->setParameters(p);blocked->reset();blocked->process(input.data(),parts.data(),input.size()/2);
         require(output==parts,"legacy Mix automation changes the fixed 100% processing");
         p.bypass=true;rack->setParameters(p);rack->reset();rack->process(input.data(),output.data(),input.size()/2);require(input==output,"bypass changes dry audio");
+        nerve::RackParameters sourceMetal;sourceMetal.metal=1;sourceMetal.protect=0;sourceMetal.attack=0;sourceMetal.tune=770;
+        auto transformMetal=[&](const std::vector<float>& source){
+            auto effect=std::make_unique<nerve::TextureRack>(rate);effect->setParameters(sourceMetal);effect->reset();auto result=source;
+            effect->process(source.data(),result.data(),source.size()/2);return result;
+        };
+        const auto first=tone(rate,1.3,661),second=tone(rate,1.3,917);auto sum=first;
+        for(std::size_t i=0;i<sum.size();++i)sum[i]+=second[i];
+        const auto processedFirst=transformMetal(first),processedSecond=transformMetal(second),processedSum=transformMetal(sum);
+        double superpositionError=0;
+        for(std::size_t i=0;i<sum.size();++i)superpositionError=std::max(superpositionError,std::abs(double(processedSum[i])-processedFirst[i]-processedSecond[i]));
+        require(superpositionError<5e-6,"Metal excites an independent source instead of transforming the input");
+        require(rms(processedFirst,std::size_t(rate*.85)*2)<1e-7,"Metal keeps playing a body after the input ends");
+        std::vector<float> empty(first.size(),0);require(transformMetal(empty)==empty,"Metal produces audio without an input");
+        sourceMetal.metal=.625f;sourceMetal.tune=440;sourceMetal.material=.25f;
+        for(float protection:{0.f,1.f})for(double frequency:{6000.0,7000.0}){
+            sourceMetal.protect=protection;const auto carrierInput=tone(rate,1,frequency),carrierOutput=transformMetal(carrierInput);
+            double sine=0,cosine=0;const int begin=int(rate*.2),end=int(rate*.7);
+            for(int i=begin;i<end;++i){const double angle=juce::MathConstants<double>::twoPi*frequency*i/rate;sine+=carrierOutput[std::size_t(2*i)]*std::sin(angle);cosine+=carrierOutput[std::size_t(2*i)]*std::cos(angle);}
+            const double gain=2*std::hypot(sine,cosine)/((end-begin)*.16);
+            require(gain>.65&&gain<.9,"Metal Amount creates a phase-cancellation notch in the source frequency");
+        }
+        std::cout<<rate<<" Hz: input-only Metal, superposition error "<<superpositionError<<", no body tail OK\n";
         std::cout<<rate<<" Hz: four modules, tails, mono, dry, block invariance OK\n";
     }
     auto rack=std::make_unique<nerve::TextureRack>(48000);

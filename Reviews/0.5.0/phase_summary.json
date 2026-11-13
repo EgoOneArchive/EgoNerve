@@ -1,0 +1,66 @@
+{
+  "actual_vst": {
+    "6000": {
+      "unshifted_gain_db": -31.826715892182122,
+      "total_rms_gain_db": -13.697084365747243
+    },
+    "7000": {
+      "unshifted_gain_db": -26.618524455380715,
+      "total_rms_gain_db": -13.544965505094009
+    }
+  },
+  "scratch_fix": [
+    {
+      "input_hz": 6000,
+      "protect": 0.0,
+      "amount": 0.625,
+      "original": {
+        "unshifted_gain_db": -31.82671562723138,
+        "total_rms_gain_db": -13.697083894771566
+      },
+      "scratch_fix": {
+        "unshifted_gain_db": -2.4987513030408364,
+        "total_rms_gain_db": -2.1857997690481685
+      }
+    },
+    {
+      "input_hz": 6000,
+      "protect": 1.0,
+      "amount": 0.625,
+      "original": {
+        "unshifted_gain_db": -12.073594038832958,
+        "total_rms_gain_db": -9.826953541739439
+      },
+      "scratch_fix": {
+        "unshifted_gain_db": -2.355666768727675,
+        "total_rms_gain_db": -2.052515858333452
+      }
+    },
+    {
+      "input_hz": 7000,
+      "protect": 0.0,
+      "amount": 0.625,
+      "original": {
+        "unshifted_gain_db": -12.632188048371386,
+        "total_rms_gain_db": -10.151211667542423
+      },
+      "scratch_fix": {
+        "unshifted_gain_db": -2.498745993161826,
+        "total_rms_gain_db": -2.1857956492366117
+      }
+    },
+    {
+      "input_hz": 7000,
+      "protect": 1.0,
+      "amount": 0.625,
+      "original": {
+        "unshifted_gain_db": -26.618524438071045,
+        "total_rms_gain_db": -13.54496589356453
+      },
+      "scratch_fix": {
+        "unshifted_gain_db": -2.397129082968577,
+        "total_rms_gain_db": -2.0911677257163075
+      }
+    }
+  ]
+}

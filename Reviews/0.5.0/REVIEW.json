@@ -1,0 +1,318 @@
+{
+  "review": "Independent focused Metal input-transform critic",
+  "created_utc": "2026-11-13T01:14:42.738796+00:00",
+  "version_under_review": "0.5.0 uncommitted; baseline e291592/v0.4.0-test",
+  "recommendation": "changes_required_before_installing_the_reviewed_binary",
+  "p1_count": 0,
+  "p2_count": 1,
+  "reviewed_binaries": {
+    "vst3_path": "C:\\Users\\nnull\\dev\\EgoNerve\\build\\EgoNerve_artefacts\\Release\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
+    "vst3_sha256": "02c387b3c0f01b39bf82a607d82d66321656366e6dea1b3c7ea0700a5ebe107b",
+    "artifact_now_at_same_path_sha256": "58ceba75467a0b1e1c99d9d4564b5065347e674bfde2d4e6a2a76a0b090cbbef",
+    "artifact_now_at_same_path_verified_in_this_review": false,
+    "artifact_note": "The parent started the local correction after the critic explicitly released all handles. Original-binary findings refer only to the recorded reviewed hash; a subsequently rebuilt artifact is outside this pass.",
+    "cabi_review_copy": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\metal_critic\\EgoNerveRack_review.dll",
+    "cabi_sha256": "bbe3a1d79b2f029a83a8129e752367b1d4becef6d5a54990247977d081ca377b",
+    "scratch_fix_sha256": "db0ddc99db0ab7179ec0c410de662b9561dc76854f8d5661d02cb35377d4937b",
+    "scratch_fix_is_installed": false
+  },
+  "findings": [
+    {
+      "id": "METAL-PHASE-001",
+      "priority": "P2",
+      "title": "Keep the unmodulated .60 source component outside the delayed oversampling path",
+      "source_locations": [
+        {
+          "file": "Source/TextureRack.cpp",
+          "start_line": 110,
+          "end_line": 113
+        },
+        {
+          "file": "Source/TextureRack.cpp",
+          "start_line": 253,
+          "end_line": 254
+        },
+        {
+          "file": "Source/PluginProcessor.cpp",
+          "start_line": 73,
+          "end_line": 73
+        }
+      ],
+      "problem": "The .60 direct-source term is filtered and delayed with the carriers, then mixed by Amount against the undelayed filtered source. JUCE reports 4 samples of oversampling latency. Their interference creates deep, nonmonotonic comb notches while Amount is between zero and one. This removes substantial source articulation beyond the intended carrier sidebands, including with KeepBass enabled.",
+      "reproduction": {
+        "sample_rate": 48000,
+        "input": "2 seconds, dual-mono sine, peak .1; analyse final second",
+        "parameters": {
+          "metal": 0.625,
+          "tune": 440,
+          "material": 0.25,
+          "nerve": 0,
+          "scatter": 0,
+          "shadow": 0,
+          "attack": 0,
+          "life": 0,
+          "output_db": 0
+        },
+        "cases": [
+          {
+            "input_hz": 6000,
+            "protect": 0,
+            "unshifted_gain_db": -31.82671562723138,
+            "total_rms_gain_db": -13.697083894771566
+          },
+          {
+            "input_hz": 7000,
+            "protect": 1,
+            "unshifted_gain_db": -26.618524438071045,
+            "total_rms_gain_db": -13.54496589356453
+          }
+        ],
+        "actual_vst_confirmation": {
+          "6000": {
+            "unshifted_gain_db": -31.826715892182122,
+            "total_rms_gain_db": -13.697084365747243
+          },
+          "7000": {
+            "unshifted_gain_db": -26.618524455380715,
+            "total_rms_gain_db": -13.544965505094009
+          }
+        },
+        "evidence": [
+          "phase_probe.py",
+          "phase_probe.json",
+          "phase_summary.json",
+          "tone6000_vst.wav",
+          "tone7000_vst.wav",
+          "internal_probe.log"
+        ]
+      },
+      "minimal_local_correction": "Oversample and multiply only the normalized carrier term; after downsampling return .60f*input + the modulated branch. Keep the residual mixer, existing protection filters, other layers and host latency unchanged.",
+      "scratch_correction": {
+        "source": "TextureRack_scratch_fix.cpp",
+        "builder": "make_scratch_fix.py",
+        "binary": "EgoNerveRack_scratch_fix.dll",
+        "scope": "A private alternate C-ABI DLL linked from the copied Metal implementation plus existing read-only build objects. The shared build/source/install were not rebuilt or edited.",
+        "verified_cases": [
+          {
+            "input_hz": 6000,
+            "protect": 0.0,
+            "amount": 0.625,
+            "original": {
+              "unshifted_gain_db": -31.82671562723138,
+              "total_rms_gain_db": -13.697083894771566
+            },
+            "scratch_fix": {
+              "unshifted_gain_db": -2.4987513030408364,
+              "total_rms_gain_db": -2.1857997690481685
+            }
+          },
+          {
+            "input_hz": 6000,
+            "protect": 1.0,
+            "amount": 0.625,
+            "original": {
+              "unshifted_gain_db": -12.073594038832958,
+              "total_rms_gain_db": -9.826953541739439
+            },
+            "scratch_fix": {
+              "unshifted_gain_db": -2.355666768727675,
+              "total_rms_gain_db": -2.052515858333452
+            }
+          },
+          {
+            "input_hz": 7000,
+            "protect": 0.0,
+            "amount": 0.625,
+            "original": {
+              "unshifted_gain_db": -12.632188048371386,
+              "total_rms_gain_db": -10.151211667542423
+            },
+            "scratch_fix": {
+              "unshifted_gain_db": -2.498745993161826,
+              "total_rms_gain_db": -2.1857956492366117
+            }
+          },
+          {
+            "input_hz": 7000,
+            "protect": 1.0,
+            "amount": 0.625,
+            "original": {
+              "unshifted_gain_db": -26.618524438071045,
+              "total_rms_gain_db": -13.54496589356453
+            },
+            "scratch_fix": {
+              "unshifted_gain_db": -2.397129082968577,
+              "total_rms_gain_db": -2.0911677257163075
+            }
+          }
+        ],
+        "contract_and_automation_evidence": "phase_scratch_fix.json",
+        "keep_bass_and_attack_evidence": "extra_scratch_fix.json",
+        "result": "The 6/7 kHz Amount .625 source components become approximately -2.50/-2.40 dB, rather than -31.83/-26.62 dB. The .60 source path is now instantaneous; only generated sidebands traverse the oversampling filters."
+      },
+      "release_action": "Apply the local correction in tracked source, rebuild the real artifacts, add the two Amount regression cases, and re-render actual-VST examples. Scratch results are not a verification of a subsequently rebuilt plugin."
+    }
+  ],
+  "contract_assessment": {
+    "independent_impact_or_excited_body": "Not found. Code removes the old Mode excitation and strike injection. Carriers multiply incoming audio; onset updates only the existing protection/Life state.",
+    "silence": "Bit-exact zero from cold silence for Metal=1, Life=0 and 1, KeepBass=0 and 1, at 32/44.1/48/96/192 kHz. Also passed in the scratch fix.",
+    "source_scaling": "At Life=0/KeepAttack=0/KeepBass=1, half-amplitude and polarity inversions were bit exact at all five tested rates. No added level-independent source was observed.",
+    "input_cutoff": {
+      "test": "A .2-peak 1321.17 Hz input is abruptly cut after .5 s; observe the following 1.5 s.",
+      "protect_0": "Remaining output is bit-exact zero after 5 ms at all five rates and Life states tested.",
+      "protect_1": "Existing high-pass states remain briefly. Worst observed peak after 50 ms is 2.316498e-6 (-112.70 dBFS), and after 100 ms approximately 3.04e-10. This is a short filter decay, not a sustained material body.",
+      "evidence": [
+        "phase_probe.json",
+        "phase_scratch_fix.json"
+      ]
+    },
+    "stereo": "Linked modulation preserves polarity/scaling and does not synthesize audio into a silent input channel by construction. Fast automation with L/R=-1/3 gave <=1.20e-7 absolute deviation from the expected L/R relation at 32/48/96 kHz.",
+    "automation": "Metal, Tune, Material, KeepBass and Life were alternated at extrema every 17 samples for 3 s at 32/48/96 kHz. All outputs were finite and bounded (maximum observed peak .4064 with the stronger channel peaking .3). Scratch correction also passed.",
+    "keep_bass": {
+      "source_test_hz": [
+        50,
+        80,
+        100
+      ],
+      "sample_rates": [
+        32000,
+        48000,
+        96000
+      ],
+      "maximum_source_component_change_db": 0.0007206836008130481,
+      "evidence": [
+        "extra_probe.json",
+        "extra_scratch_fix.json"
+      ]
+    },
+    "keep_attack": {
+      "test": "1 kHz .2-peak decaying transient, compare wet residual in 2–10 ms with KeepAttack=1 versus 0.",
+      "wet_reduction_db": [
+        {
+          "sr": 32000,
+          "window_seconds": [
+            0.002,
+            0.01
+          ],
+          "wet_rms_attack1_vs_attack0_db": -38.69735855930574
+        },
+        {
+          "sr": 48000,
+          "window_seconds": [
+            0.002,
+            0.01
+          ],
+          "wet_rms_attack1_vs_attack0_db": -39.920853025068105
+        },
+        {
+          "sr": 96000,
+          "window_seconds": [
+            0.002,
+            0.01
+          ],
+          "wet_rms_attack1_vs_attack0_db": -40.77442827810394
+        }
+      ],
+      "evidence": [
+        "extra_probe.json",
+        "extra_scratch_fix.json"
+      ]
+    },
+    "real_time": {
+      "code_review": "Oversampling buffers are initialized outside processing, at maximum block size 1 for the actual one-sample calls. No allocation/lock/file/network operation was found in the Metal audio path.",
+      "runtime_probe": "A scratch C++ executable linked existing compiled code and counted global C++ new/new[] during setParameters/process for 614400 frames per rate with automated Tune/Material/Life.",
+      "sample_rates": [
+        32000,
+        44100,
+        48000,
+        88200,
+        96000,
+        176400,
+        192000
+      ],
+      "allocations_observed": 0,
+      "oversampling_factor": 2,
+      "oversampling_reported_latency_samples": 4,
+      "processor_reported_latency_samples": 0,
+      "evidence": [
+        "internal_probe.cpp",
+        "make_internal_rsp.py",
+        "internal_probe.log"
+      ],
+      "limits": "The counter covers C++ operator new/new[], not every possible malloc or OS operation. Timing is machine-specific and not a hard real-time guarantee."
+    },
+    "alias_rejection": {
+      "assessment": "2x IIR anti-alias filtering is active and substantially reduces folded sidebands. No additional P1/P2 was established. The pass/stop transition around Nyquist is a material limit; 2x does not mean alias-free.",
+      "examples": [
+        {
+          "sr": 32000,
+          "input_hz": 12000,
+          "carrier_hz": 6690,
+          "folded_hz": 13310,
+          "rejection_vs_naive_1x_db": 84.5193
+        },
+        {
+          "sr": 32000,
+          "input_hz": 12000,
+          "carrier_hz": 9030,
+          "folded_hz": 10970,
+          "rejection_vs_naive_1x_db": 102.0319
+        },
+        {
+          "sr": 32000,
+          "input_hz": 15000,
+          "carrier_hz": 2100,
+          "folded_hz": 14900,
+          "folded_relative_to_input_db": -44.742,
+          "rejection_vs_naive_1x_db": 32.2496
+        },
+        {
+          "sr": 48000,
+          "input_hz": 22500,
+          "carrier_hz": 2100,
+          "folded_hz": 23400,
+          "folded_relative_to_input_db": -24.7459,
+          "rejection_vs_naive_1x_db": 12.162
+        }
+      ],
+      "method": "Steady sinusoid coefficient measurements at predicted alias frequencies, with known material-derived carrier weights. Bins coinciding with a valid lower sideband were excluded. Results test selected settings, not every possible automation signal.",
+      "evidence": [
+        "extra_probe.py",
+        "extra_probe.json"
+      ]
+    },
+    "other_layers": "No regression identified from code inspection. The parent independently compared old/new actual C-ABI float output for Nerve/Scatter/Memory, each with Life=0 and .8 at Metal=0; all six comparisons were exact. This comparison was performed by the parent, not repeated here.",
+    "material_claims": {
+      "metadata_models_max_absolute_difference": 4.70240957284318e-10,
+      "embedded_asset_hashes": {
+        "metal_bowl.wav": {
+          "actual": "b8264d94c4d1b414a425138a3cc120b746dcc69add1e70fec5ca894b57a51ac7",
+          "matches_metadata": true
+        },
+        "glass_jar.wav": {
+          "actual": "20abc473088b66d75d6fbe40eeff774449c34c57b45d49f856688c1c0e31d72a",
+          "matches_metadata": true
+        }
+      },
+      "assessment": "The carrier ratios/weights/decay weighting correspond to the checked-in source estimates. UI/README correctly describe a spectral character profile and explicitly distinguish these estimates from calibrated impulse responses. Multiplication is input shaping; it is not a physical measured response of the object.",
+      "limits": "Recording provenance/license authenticity and the original extraction process were not independently re-audited in this focused pass."
+    }
+  },
+  "review_limits": [
+    "No human listening approval; no claim that the user will prefer the new metallic timbre.",
+    "No live FL Studio use, recording, screen capture, or install/update was performed.",
+    "Actual-VST validation here covers the two confirmed phase-cancellation reproductions. Broader runtime/source probes use the actual copied C-ABI library or the explicitly labeled private scratch correction.",
+    "The existing general CTest suite was inspected but not rerun; the focus was defects not already covered by those tests.",
+    "The reviewed original binary still contains the P2. A parent rebuild requires confirmation against the rebuilt actual VST3."
+  ],
+  "workspace_and_handle_release": {
+    "tracked_source_or_build_files_modified_by_critic": false,
+    "installation_modified_by_critic": false,
+    "scratch_only_directory": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\metal_critic",
+    "all_probe_processes_exited": true,
+    "all_critic_vst_and_cabi_handles_released": true,
+    "original_artifacts_held_by_critic": false,
+    "clear_to_rebuild_and_install_from_handle_standpoint": true,
+    "note": "Every DLL load occurred in a completed child process, and all C-ABI rack instances had deterministic destruction. No critic process, DAW session or plugin handle remains active."
+  }
+}

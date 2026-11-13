@@ -1,0 +1,456 @@
+{
+  "library": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\metal_critic\\EgoNerveRack_review.dll",
+  "keep_bass": [
+    {
+      "sr": 32000,
+      "input_hz": 50,
+      "protect_0": {
+        "source_gain_db": -4.436964707591376,
+        "source_phase_radians": -0.039295225414615706,
+        "relative_error_rms_db": -5.709756538244525
+      },
+      "protect_1": {
+        "source_gain_db": 1.1848901796846077e-08,
+        "source_phase_radians": 1.0117339345826042e-08,
+        "relative_error_rms_db": -94.73040334101913
+      }
+    },
+    {
+      "sr": 32000,
+      "input_hz": 80,
+      "protect_0": {
+        "source_gain_db": -4.436948756624919,
+        "source_phase_radians": -0.06287442167286715,
+        "relative_error_rms_db": -5.686887693711494
+      },
+      "protect_1": {
+        "source_gain_db": -3.2209501925364487e-06,
+        "source_phase_radians": -2.1261564961925744e-06,
+        "relative_error_rms_db": -62.062308779997686
+      }
+    },
+    {
+      "sr": 32000,
+      "input_hz": 100,
+      "protect_0": {
+        "source_gain_db": -4.436934225354742,
+        "source_phase_radians": -0.07859566352070993,
+        "relative_error_rms_db": -5.668394500734234
+      },
+      "protect_1": {
+        "source_gain_db": -0.0007206836008130481,
+        "source_phase_radians": -7.675794763344341e-06,
+        "relative_error_rms_db": -46.56525470002012
+      }
+    },
+    {
+      "sr": 48000,
+      "input_hz": 50,
+      "protect_0": {
+        "source_gain_db": -4.436967420769815,
+        "source_phase_radians": -0.026203701239779144,
+        "relative_error_rms_db": -5.718068864827512
+      },
+      "protect_1": {
+        "source_gain_db": 5.368272898019761e-08,
+        "source_phase_radians": 1.0409459251664991e-08,
+        "relative_error_rms_db": -94.7274186211313
+      }
+    },
+    {
+      "sr": 48000,
+      "input_hz": 80,
+      "protect_0": {
+        "source_gain_db": -4.4369560442546465,
+        "source_phase_radians": -0.04192778718759792,
+        "relative_error_rms_db": -5.708088177797781
+      },
+      "protect_1": {
+        "source_gain_db": -3.851082501068529e-06,
+        "source_phase_radians": -2.0960560141821604e-06,
+        "relative_error_rms_db": -62.059562216681385
+      }
+    },
+    {
+      "sr": 48000,
+      "input_hz": 100,
+      "protect_0": {
+        "source_gain_db": -4.436946041711148,
+        "source_phase_radians": -0.05241213725071109,
+        "relative_error_rms_db": -5.7014531866363125
+      },
+      "protect_1": {
+        "source_gain_db": -0.0007181350869742227,
+        "source_phase_radians": -4.4429196112455976e-06,
+        "relative_error_rms_db": -46.56292410082877
+      }
+    },
+    {
+      "sr": 96000,
+      "input_hz": 50,
+      "protect_0": {
+        "source_gain_db": -4.4369697831894985,
+        "source_phase_radians": -0.013112932668159586,
+        "relative_error_rms_db": -5.723061166198104
+      },
+      "protect_1": {
+        "source_gain_db": 3.963219628437037e-08,
+        "source_phase_radians": 1.0596200593387699e-08,
+        "relative_error_rms_db": -94.72532781368682
+      }
+    },
+    {
+      "sr": 96000,
+      "input_hz": 80,
+      "protect_0": {
+        "source_gain_db": -4.436962308773898,
+        "source_phase_radians": -0.0209824941053589,
+        "relative_error_rms_db": -5.720856274162747
+      },
+      "protect_1": {
+        "source_gain_db": -4.486927413634631e-06,
+        "source_phase_radians": -2.0676400857415773e-06,
+        "relative_error_rms_db": -62.05794569798462
+      }
+    },
+    {
+      "sr": 96000,
+      "input_hz": 100,
+      "protect_0": {
+        "source_gain_db": -4.436956320030817,
+        "source_phase_radians": -0.026230446188826338,
+        "relative_error_rms_db": -5.7214233203262115
+      },
+      "protect_1": {
+        "source_gain_db": -0.0007161437208012538,
+        "source_phase_radians": -1.1944616753550512e-06,
+        "relative_error_rms_db": -46.56151264167339
+      }
+    }
+  ],
+  "keep_attack": [
+    {
+      "sr": 32000,
+      "window_seconds": [
+        0.002,
+        0.01
+      ],
+      "wet_rms_attack1_vs_attack0_db": -38.69735855930574
+    },
+    {
+      "sr": 48000,
+      "window_seconds": [
+        0.002,
+        0.01
+      ],
+      "wet_rms_attack1_vs_attack0_db": -39.920853025068105
+    },
+    {
+      "sr": 96000,
+      "window_seconds": [
+        0.002,
+        0.01
+      ],
+      "wet_rms_attack1_vs_attack0_db": -40.77442827810394
+    }
+  ],
+  "aliases": [
+    {
+      "sr": 32000,
+      "input_hz": 12000.0,
+      "carrier_index": 4,
+      "carrier_hz": 4880.0,
+      "pre_decimation_sideband_hz": 16880.0,
+      "folded_hz": 15120.0,
+      "folded_amplitude": 0.00025194019222753996,
+      "folded_relative_to_input_db": -51.97405087232947,
+      "rejection_vs_naive_1x_ring_mod_db": -27.604742317080305
+    },
+    {
+      "sr": 32000,
+      "input_hz": 12000.0,
+      "carrier_index": 5,
+      "carrier_hz": 6690.0,
+      "pre_decimation_sideband_hz": 18690.0,
+      "folded_hz": 13310.0,
+      "folded_amplitude": 2.1689113699820508e-07,
+      "folded_relative_to_input_db": -113.27516389115155,
+      "rejection_vs_naive_1x_ring_mod_db": -84.51929539256975
+    },
+    {
+      "sr": 32000,
+      "input_hz": 12000.0,
+      "carrier_index": 6,
+      "carrier_hz": 9030.0,
+      "pre_decimation_sideband_hz": 21030.0,
+      "folded_hz": 10970.0,
+      "folded_amplitude": 6.120521909135401e-09,
+      "folded_relative_to_input_db": -144.2642308623394,
+      "rejection_vs_naive_1x_ring_mod_db": -102.03187572265755
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 0,
+      "carrier_hz": 1800.0,
+      "pre_decimation_sideband_hz": 16800.0,
+      "folded_hz": 15200.0,
+      "folded_amplitude": 0.000161428801948566,
+      "folded_relative_to_input_db": -55.840379527175486,
+      "rejection_vs_naive_1x_ring_mod_db": -23.865073666353393
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 1,
+      "carrier_hz": 2100.0,
+      "pre_decimation_sideband_hz": 17100.0,
+      "folded_hz": 14900.0,
+      "folded_amplitude": 0.0005792956276195741,
+      "folded_relative_to_input_db": -44.74199498872274,
+      "rejection_vs_naive_1x_ring_mod_db": -32.24960489537017
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 2,
+      "carrier_hz": 3030.0,
+      "pre_decimation_sideband_hz": 18030.0,
+      "folded_hz": 13970.0,
+      "folded_amplitude": 1.6578100064884665e-05,
+      "folded_relative_to_input_db": -75.60930486608511,
+      "rejection_vs_naive_1x_ring_mod_db": -42.68556710846616
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 3,
+      "carrier_hz": 3410.0,
+      "pre_decimation_sideband_hz": 18410.0,
+      "folded_hz": 13590.0,
+      "folded_amplitude": 8.125714905210922e-05,
+      "folded_relative_to_input_db": -61.802768383647106,
+      "rejection_vs_naive_1x_ring_mod_db": -42.64515120986012
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 4,
+      "carrier_hz": 4880.0,
+      "pre_decimation_sideband_hz": 19880.0,
+      "folded_hz": 12120.0,
+      "folded_amplitude": 4.430190116492416e-05,
+      "folded_relative_to_input_db": -67.07155272261795,
+      "rejection_vs_naive_1x_ring_mod_db": -42.70224416736879
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 5,
+      "carrier_hz": 6690.0,
+      "pre_decimation_sideband_hz": 21690.0,
+      "folded_hz": 10310.0,
+      "folded_amplitude": 2.7067323808356143e-05,
+      "folded_relative_to_input_db": -71.3510936305955,
+      "rejection_vs_naive_1x_ring_mod_db": -42.59522513201369
+    },
+    {
+      "sr": 32000,
+      "input_hz": 15000.0,
+      "carrier_index": 6,
+      "carrier_hz": 9030.0,
+      "pre_decimation_sideband_hz": 24030.0,
+      "folded_hz": 7970.0,
+      "folded_amplitude": 5.6900206939554025e-06,
+      "folded_relative_to_input_db": -84.89772308245253,
+      "rejection_vs_naive_1x_ring_mod_db": -42.66536794277069
+    },
+    {
+      "sr": 48000,
+      "input_hz": 18000.0,
+      "carrier_index": 5,
+      "carrier_hz": 6690.0,
+      "pre_decimation_sideband_hz": 24690.0,
+      "folded_hz": 23310.0,
+      "folded_amplitude": 0.000705041191998928,
+      "folded_relative_to_input_db": -43.03571017264784,
+      "rejection_vs_naive_1x_ring_mod_db": -14.18831957330216
+    },
+    {
+      "sr": 48000,
+      "input_hz": 18000.0,
+      "carrier_index": 6,
+      "carrier_hz": 9030.0,
+      "pre_decimation_sideband_hz": 27030.0,
+      "folded_hz": 20970.0,
+      "folded_amplitude": 1.525064130371769e-08,
+      "folded_relative_to_input_db": -136.33423786888838,
+      "rejection_vs_naive_1x_ring_mod_db": -94.01036062844267
+    },
+    {
+      "sr": 48000,
+      "input_hz": 18000.0,
+      "carrier_index": 7,
+      "carrier_hz": 13910.0,
+      "pre_decimation_sideband_hz": 31910.0,
+      "folded_hz": 16090.0,
+      "folded_amplitude": 1.4155162978451856e-08,
+      "folded_relative_to_input_db": -136.98170251858113,
+      "rejection_vs_naive_1x_ring_mod_db": -91.36961520102764
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 0,
+      "carrier_hz": 1800.0,
+      "pre_decimation_sideband_hz": 24300.0,
+      "folded_hz": 23700.0,
+      "folded_amplitude": 0.0011284781358266447,
+      "folded_relative_to_input_db": -38.950137018509075,
+      "rejection_vs_naive_1x_ring_mod_db": -6.883309056923102
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 1,
+      "carrier_hz": 2100.0,
+      "pre_decimation_sideband_hz": 24600.0,
+      "folded_hz": 23400.0,
+      "folded_amplitude": 0.0057903552472852015,
+      "folded_relative_to_input_db": -24.745895816287685,
+      "rejection_vs_naive_1x_ring_mod_db": -12.161983622171235
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 2,
+      "carrier_hz": 3030.0,
+      "pre_decimation_sideband_hz": 25530.0,
+      "folded_hz": 22470.0,
+      "folded_amplitude": 6.963278588652029e-05,
+      "folded_relative_to_input_db": -63.14372458221588,
+      "rejection_vs_naive_1x_ring_mod_db": -30.128464723833055
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 3,
+      "carrier_hz": 3410.0,
+      "pre_decimation_sideband_hz": 25910.0,
+      "folded_hz": 22090.0,
+      "folded_amplitude": 0.00016648929072911445,
+      "folded_relative_to_input_db": -55.572273937067045,
+      "rejection_vs_naive_1x_ring_mod_db": -36.32313466251618
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 4,
+      "carrier_hz": 4880.0,
+      "pre_decimation_sideband_hz": 27380.0,
+      "folded_hz": 20620.0,
+      "folded_amplitude": 4.389323520585994e-05,
+      "folded_relative_to_input_db": -67.1520481551344,
+      "rejection_vs_naive_1x_ring_mod_db": -42.69121749912135
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 5,
+      "carrier_hz": 6690.0,
+      "pre_decimation_sideband_hz": 29190.0,
+      "folded_hz": 18810.0,
+      "folded_amplitude": 2.6594581334150275e-05,
+      "folded_relative_to_input_db": -71.50413684362266,
+      "rejection_vs_naive_1x_ring_mod_db": -42.65674624427697
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 6,
+      "carrier_hz": 9030.0,
+      "pre_decimation_sideband_hz": 31530.0,
+      "folded_hz": 16470.0,
+      "folded_amplitude": 5.641485746506775e-06,
+      "folded_relative_to_input_db": -84.97213009574114,
+      "rejection_vs_naive_1x_ring_mod_db": -42.648252855295425
+    },
+    {
+      "sr": 48000,
+      "input_hz": 22500.0,
+      "carrier_index": 7,
+      "carrier_hz": 13910.0,
+      "pre_decimation_sideband_hz": 36410.0,
+      "folded_hz": 11590.0,
+      "folded_amplitude": 3.850066105811289e-06,
+      "folded_relative_to_input_db": -88.2906362714269,
+      "rejection_vs_naive_1x_ring_mod_db": -42.67854895387344
+    },
+    {
+      "sr": 96000,
+      "input_hz": 36000.0,
+      "carrier_index": 7,
+      "carrier_hz": 13910.0,
+      "pre_decimation_sideband_hz": 49910.0,
+      "folded_hz": 46090.0,
+      "folded_amplitude": 5.465533774567133e-05,
+      "folded_relative_to_input_db": -65.24734835213022,
+      "rejection_vs_naive_1x_ring_mod_db": -19.635261034576736
+    },
+    {
+      "sr": 96000,
+      "input_hz": 45000.0,
+      "carrier_index": 2,
+      "carrier_hz": 3030.0,
+      "pre_decimation_sideband_hz": 48030.0,
+      "folded_hz": 47970.0,
+      "folded_amplitude": 0.001564365739024357,
+      "folded_relative_to_input_db": -36.11323408088242,
+      "rejection_vs_naive_1x_ring_mod_db": -3.097974222499592
+    },
+    {
+      "sr": 96000,
+      "input_hz": 45000.0,
+      "carrier_index": 3,
+      "carrier_hz": 3410.0,
+      "pre_decimation_sideband_hz": 48410.0,
+      "folded_hz": 47590.0,
+      "folded_amplitude": 0.00582491229132827,
+      "folded_relative_to_input_db": -24.694212192919306,
+      "rejection_vs_naive_1x_ring_mod_db": -5.445072918368443
+    },
+    {
+      "sr": 96000,
+      "input_hz": 45000.0,
+      "carrier_index": 4,
+      "carrier_hz": 4880.0,
+      "pre_decimation_sideband_hz": 49880.0,
+      "folded_hz": 46120.0,
+      "folded_amplitude": 0.0006909382298904382,
+      "folded_relative_to_input_db": -43.21121553925522,
+      "rejection_vs_naive_1x_ring_mod_db": -18.75038488324218
+    },
+    {
+      "sr": 96000,
+      "input_hz": 45000.0,
+      "carrier_index": 5,
+      "carrier_hz": 6690.0,
+      "pre_decimation_sideband_hz": 51690.0,
+      "folded_hz": 44310.0,
+      "folded_amplitude": 6.141967394255904e-05,
+      "folded_relative_to_input_db": -64.23384986835175,
+      "rejection_vs_naive_1x_ring_mod_db": -35.386459269006075
+    },
+    {
+      "sr": 96000,
+      "input_hz": 45000.0,
+      "carrier_index": 7,
+      "carrier_hz": 13910.0,
+      "pre_decimation_sideband_hz": 58910.0,
+      "folded_hz": 37090.0,
+      "folded_amplitude": 3.849133198962459e-06,
+      "folded_relative_to_input_db": -88.29274119835515,
+      "rejection_vs_naive_1x_ring_mod_db": -42.680653880801664
+    }
+  ]
+}

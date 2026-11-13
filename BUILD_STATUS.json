@@ -1,13 +1,13 @@
 {
-  "version": "0.4.0",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4.0_Test.zip",
-  "sha256": "f36d4ff0ca2c9dd6f59adf090a04f49e08b77f255f0e4e9be28f9413f53cb45b",
-  "vst3_sha256": "4e0c9f71756030fd7201102442c0af78b2f8a565b9985a37b32d53c677f21837",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.4.0",
+  "version": "0.5.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5.0_Test.zip",
+  "sha256": "d7cece1edf26769f7f6d2cb785308c997b4ed25ccfdc5e653d237c607af2dc60",
+  "vst3_sha256": "58ceba75467a0b1e1c99d9d4564b5065347e674bfde2d4e6a2a76a0b090cbbef",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.5.0",
   "external_runtime_services": [],
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.4.0-20261113-012014-01ebd107",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.5.0-20261113-041604-41be433c",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -29,20 +29,23 @@
     "real_vst3_host": "passed",
     "installed_vst3_host": "passed",
     "installer": "4 checks passed",
-    "legacy_audio": "All eight previous presets matched0.3.1 float audio exactly on the comparison source/tail",
-    "independent_critic": "No confirmed P1/P2; seven rates, automation, mode stability, bass/stereo, UI bindings/layout checked"
+    "source_only_metal": "zero input, additivity and short release passed at32/48/96k",
+    "phase_amount_regression": "6/7k intermediate Amount verified in final actual VST3",
+    "other_layers": "Nerve/Scatter/Memory matched0.4 on real synth input withLife0/.8 andMetal0"
   },
   "critic": {
-    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.4.0\\REVIEW.json",
-    "baseline_commit": "04db432",
-    "confirmed_P1_P2": 0,
-    "findings_fixed": [],
+    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.5.0\\REVIEW.json",
+    "fix_verification": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.5.0\\FIX_VERIFICATION.json",
+    "baseline_commit": "e291592",
+    "findings_fixed": [
+      "METAL-PHASE-001: keep .60 source term outside the delayed oversampling branch"
+    ],
     "remaining_blockers": []
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.4\\Life",
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.5\\Metal",
   "screenshots": {
-    "default": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4.png",
-    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.4_White.png"
+    "metal": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5.png",
+    "metal_white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5_White.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
@@ -61,5 +64,14 @@
       "Worn Signal"
     ]
   },
-  "factory_program_count": 12
+  "factory_program_count": 12,
+  "metal": {
+    "design": "input waveform modulation; no independent body excitation",
+    "onset_strike": false,
+    "recorded_hit_playback": false,
+    "modulated_branch_oversampling": 2,
+    "direct_component_aligned": true,
+    "living_metal_preset": "Metal-only, other three layers at zero",
+    "old_metal_sound_intentionally_replaced": true
+  }
 }

@@ -4,7 +4,7 @@
 
 namespace {
 const std::array<const char*,4> titles{"NERVE","METAL","SCATTER","MEMORY"};
-const std::array<const char*,4> descriptions{"Roughness and beating","Recorded resonant body","Forward grains / live surface","Spectral hold / timbre smear"};
+const std::array<const char*,4> descriptions{"Roughness and beating","Metallic input texture","Forward grains / live surface","Spectral hold / timbre smear"};
 void panel(juce::Graphics& g,juce::Rectangle<int> area,const NerveLook& look){g.setColour(look.panel);g.fillRect(area);g.setColour(look.line);g.drawRect(area,1);}
 }
 NerveLook::NerveLook(){applyTheme(0);}
@@ -93,7 +93,7 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     const std::array<const char*,15> names{"AMOUNT","CHARACTER","FOCUS","AMOUNT","TUNE","MATERIAL","AMOUNT","GRAIN SIZE","MOTION","AMOUNT","RELEASE","SMEAR","","OUTPUT","KEEP ATTACK"};
     const std::array<const char*,15> tips{
         "Add frequency-dependent roughness.","Blend existing grain with generated beating.","Move the focus from low mids to brighter detail.",
-        "Excite resonances derived from real object recordings.","Transpose the body resonance frequencies.","Blend the recorded metal bowl and glass jar character.",
+        "Reshape your sound with metallic modulation.","Tune the metallic character.","Blend the metal and glass spectral profiles.",
         "Forward grains with a quiet layer of recorded surface texture.","Grain duration; Sync uses the project's tempo.","Add forward pitch intervals and time variation.",
         "Hold and smear spectral components without a room model.","Release time of spectral memory.","Spread energy into nearby spectral bins.","","Final output trim.","Reduce texture at the start of notes and hits."};
     for(std::size_t i=0;i<knobs.size();++i)if(i!=12){knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],tips[i]);addAndMakeVisible(*knobs[i]);}
@@ -107,7 +107,7 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
     sync.setTooltip("Grain length follows the host tempo.");hold.setTooltip("Hold the current spectrum. Release to let it fade.");bass.setTooltip("Keep added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
     life.setSliderStyle(juce::Slider::LinearHorizontal);life.setTextBoxStyle(juce::Slider::NoTextBox,true,0,0);
-    life.setTooltip("Slow, attack-reactive changes in body resonances, grain colour and spectral texture. Zero preserves the original sound.");
+    life.setTooltip("Slow, attack-reactive changes in metallic character, grain colour and spectral texture.");
     lifeAttachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,"life",life);addAndMakeVisible(life);
     selectTheme(nerveui::savedTheme());selectLayer(0);setSize(1040,760);setResizable(true,false);setResizeLimits(960,720,1440,1000);startTimerHz(30);
 }
@@ -139,6 +139,25 @@ void EgoNerveEditor::resized(){
 }
 void EgoNerveEditor::drawSource(juce::Graphics& g){
     panel(g,sourceArea,look);auto area=sourceArea.reduced(18);
+    if(selected==1){
+        g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",10,juce::Font::plain));g.drawText("METAL / INPUT SHAPING",area.removeFromTop(20),juce::Justification::centredLeft);
+        g.setColour(look.text);g.setFont(juce::FontOptions(12));g.drawText("Metal  /  Glass character",area.removeFromTop(22),juce::Justification::centredLeft);
+        const double tune=juce::jlimit(110.f,1800.f,processor.state.getRawParameterValue("tune")->load());
+        const double material=juce::jlimit(0.f,1.f,processor.state.getRawParameterValue("material")->load());
+        auto graph=area.toFloat().reduced(0,12);graph.removeFromBottom(14);
+        auto xFor=[&](double frequency){return graph.getX()+float(std::log(frequency/100)/std::log(160.0))*graph.getWidth();};
+        g.setColour(look.line);g.drawHorizontalLine(int(graph.getBottom()),graph.getX(),graph.getRight());
+        g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));
+        for(int frequency:{110,440,1800,8000}){const float x=xFor(frequency);g.setColour(look.line);g.drawVerticalLine(int(x),graph.getY(),graph.getBottom());g.setColour(look.dim);g.drawText(juce::String(frequency)+" Hz",int(x)-28,int(graph.getBottom())+6,60,14,juce::Justification::centred);}
+        const auto& metal=nerve::recorded::models[0];const auto& glass=nerve::recorded::models[1];
+        for(std::size_t i=0;i<metal.ratio.size();++i){
+            const double ratio=metal.ratio[i]+material*(glass.ratio[i]-metal.ratio[i]);
+            const double weight=metal.weight[i]+material*(glass.weight[i]-metal.weight[i]);
+            const float x=xFor(tune*ratio),y=graph.getBottom()-float(weight/2)*graph.getHeight()*.90f;
+            g.setColour(look.accent.withAlpha(.85f));g.drawLine(x,graph.getBottom(),x,y,2);g.fillEllipse(x-3,y-3,6,6);
+        }
+        return;
+    }
     g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",10,juce::Font::plain));g.drawText("RECORDED BODY / LIVE TEXTURE",area.removeFromTop(20),juce::Justification::centredLeft);
     const float material=processor.state.getRawParameterValue("material")->load();
     g.setColour(look.text);g.setFont(juce::FontOptions(12));g.drawText("Metal bowl  /  Glass jar",area.removeFromTop(22),juce::Justification::centredLeft);

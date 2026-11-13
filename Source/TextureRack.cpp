@@ -28,12 +28,11 @@ void TextureRack::Filter::highpass(double sr,double frequency,double q){
     const double w=2*pi*frequency/sr,c=std::cos(w),alpha=std::sin(w)/(2*q),a0=1+alpha;
     b0=(1+c)/(2*a0);b1=-(1+c)/a0;b2=b0;a1=-2*c/a0;a2=(1-alpha)/a0;
 }
-float TextureRack::Mode::tick(float input,int channel){
-    // A rotating damped state stays contractive even while tuning changes.
-    const double real=c1*y1[channel]-c2*y2[channel]+drive*input;
-    const double imaginary=c2*y1[channel]+c1*y2[channel];
-    y1[channel]=std::abs(real)<1e-25?0:real;y2[channel]=std::abs(imaginary)<1e-25?0:imaginary;
-    return float(real);
+double TextureRack::MetalCarrier::tick(double smoothing){
+    weight+=smoothing*(targetWeight-weight);
+    const double value=cosine,nextCosine=c1*cosine-c2*sine;
+    sine=c2*cosine+c1*sine;cosine=nextCosine;
+    return value*weight;
 }
 
 TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),recordings(natural::library()){
@@ -41,6 +40,7 @@ TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleR
     delay.resize(std::size_t(rate*2.2)+8);
     smooth=1-std::exp(-1/(rate*0.020));
     lifeFollow=1-std::exp(-1/(rate*0.180));
+    metalWeightFollow=1-std::exp(-1/(rate*2*0.020));metalOversampling.initProcessing(1);
     constexpr std::array<double,4> q{0.509795579,0.601344887,0.899976223,2.562915448};
     for(std::size_t i=0;i<q.size();++i){preHighpass[i].highpass(rate,170,q[i]);postHighpass[i].highpass(rate,170,q[i]);}
     for(int i=0;i<fftSize;++i)window[i]=float(0.5-0.5*std::cos(2*pi*i/fftSize));
@@ -49,13 +49,15 @@ TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleR
 void TextureRack::reset(){
     current=target;current.mix=target.bypass?0.f:1.f;current.outputDb=target.bypass?0.f:target.outputDb;
     nerveEngine.setParameters({target.nerve,target.character,target.focus,0});nerveEngine.reset();
-    for(auto& f:preHighpass)f.clear();for(auto& f:postHighpass)f.clear();for(auto& m:modes)m.clear();
+    for(auto& f:preHighpass)f.clear();for(auto& f:postHighpass)f.clear();metalOversampling.reset();
+    metalCarriers={};
+    for(std::size_t i=0;i<metalCarriers.size();++i){const double initialPhase=(i+1)*2.399963229728653;metalCarriers[i].cosine=std::cos(initialPhase);metalCarriers[i].sine=std::sin(initialPhase);}
     std::fill(delay.begin(),delay.end(),std::array<float,2>{});grains={};writePosition=totalSamples=0;
     rng=0x6e657276;grainCountdown=0;inputEnvelope=fastPower=slowPower=0;channelFastPower={};attackGate=1;attackHold=0;sinceOnset=int(rate);onsetArmed=true;
     lifeRng=0x4c696665;lifeValues={};lifeTargets={};lifeCountdown=0;
     history={};transform={};overlap={};held={};phase={};previousPhase={};advance={};blur={};
     historyPosition=overlapPosition=hop=0;spectralValid=false;spectralSamples=0;lastActivity={};
-    updateModes();
+    updateMetal();for(auto& carrier:metalCarriers)carrier.weight=carrier.targetWeight;
 }
 void TextureRack::setParameters(RackParameters p,double tempo){
     p.nerve=unit(p.nerve);p.character=unit(p.character);p.focus=unit(p.focus);
@@ -76,32 +78,42 @@ void TextureRack::tickLife(){
     if(--lifeCountdown<=0)newLifeGesture();
     for(std::size_t i=0;i<lifeValues.size();++i)lifeValues[i]+=lifeFollow*(lifeTargets[i]-lifeValues[i]);
 }
-void TextureRack::updateModes(){
+void TextureRack::updateMetal(){
     const auto& metal=recorded::models[0];const auto& glass=recorded::models[1];
-    for(std::size_t i=0;i<modes.size();++i){
-        auto& mode=modes[i];const double ratio=metal.ratio[i]+current.material*(glass.ratio[i]-metal.ratio[i]);
+    for(std::size_t i=0;i<metalCarriers.size();++i){
+        auto& carrier=metalCarriers[i];const double ratio=metal.ratio[i]+current.material*(glass.ratio[i]-metal.ratio[i]);
         double frequency=current.tune*ratio;
         double seconds=metal.decay[i]+current.material*(glass.decay[i]-metal.decay[i]);
         double measuredWeight=metal.weight[i]+current.material*(glass.weight[i]-metal.weight[i]);
         if(current.life>0){
             const double movement=current.life*lifeValues[i];
-            // Preserve the root mode; let upper partials breathe independently.
+            // The profile modulates the input; it never triggers an impact.
             if(i>0)frequency*=std::exp2(35*movement/1200);
             seconds*=1+0.30*movement;measuredWeight*=1+0.35*movement;
             const double edgeFade=std::clamp((rate*.43-frequency)/(rate*.02),0.0,1.0);
             measuredWeight*=1-current.life+current.life*edgeFade;
         }
+        const double edge=std::clamp((rate*.43-frequency)/(rate*.03),0.0,1.0);
         frequency=std::min(frequency,rate*0.43);
-        const double r=std::exp(std::log(0.001)/(seconds*rate));
-        mode.c1=r*std::cos(2*pi*frequency/rate);mode.c2=r*std::sin(2*pi*frequency/rate);
-        mode.strikeWeight=current.tune*ratio>=rate*0.43?0:measuredWeight/std::sqrt(ratio);
-        mode.drive=2*(1-r)*1.7*mode.strikeWeight;
+        carrier.c1=std::cos(pi*frequency/rate);carrier.c2=std::sin(pi*frequency/rate);
+        carrier.targetWeight=edge*measuredWeight*std::sqrt(seconds/1.5)/std::sqrt(ratio);
     }
 }
 std::array<float,2> TextureRack::metalTick(std::array<float,2> input){
-    std::array<float,2> result{};
-    for(auto& mode:modes)for(int channel=0;channel<2;++channel)result[channel]+=mode.tick(input[channel],channel);
-    return result;
+    // Multiplication transforms the source waveform. No recorded hit or
+    // independently excited resonator is added to the audio path.
+    float left=input[0],right=input[1];float* pointers[]{&left,&right};
+    juce::dsp::AudioBlock<float> block(pointers,2,1);auto up=metalOversampling.processSamplesUp(block);
+    for(std::size_t sample=0;sample<up.getNumSamples();++sample){
+        double modulation=0,weights=0;
+        for(auto& carrier:metalCarriers){modulation+=carrier.tick(metalWeightFollow);weights+=carrier.weight;}
+        const float colour=float(modulation/std::max(1e-12,weights));
+        for(std::size_t channel=0;channel<2;++channel)up.getChannelPointer(channel)[sample]*=colour;
+    }
+    metalOversampling.processSamplesDown(block);
+    // Only the modulated sidebands pass through the oversampler. Keep the
+    // direct component aligned with the dry path at intermediate Amounts.
+    return {.60f*input[0]+left,.60f*input[1]+right};
 }
 double TextureRack::random(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return double(rng)/4294967296.0;}
 std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
@@ -215,7 +227,8 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         follow(current.shadow,target.shadow);follow(current.decay,target.decay);follow(current.smear,target.smear);
         follow(current.mix,target.bypass?0:target.mix);follow(current.outputDb,target.bypass?0:target.outputDb);follow(current.attack,target.attack);follow(current.protect,target.protect);
         follow(current.life,target.life);tickLife();
-        if((totalSamples&63)==0)updateModes();
+        if((totalSamples&63)==0)updateMetal();
+        if((totalSamples&1023)==0)for(auto& carrier:metalCarriers){const double norm=std::hypot(carrier.cosine,carrier.sine);carrier.cosine/=norm;carrier.sine/=norm;}
         std::array<float,2> dry{input[2*n],input[2*n+1]},filtered{},wet{};
         for(auto& value:dry)if(!std::isfinite(value))value=0;
         const double power=0.5*(double(dry[0])*dry[0]+double(dry[1])*dry[1]);
@@ -225,10 +238,6 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         if(onsetArmed&&sinceOnset>int(rate*0.05)&&fastPower>std::max(1e-8,slowPower*3)){
             attackHold=int(rate*0.010);sinceOnset=0;onsetArmed=false;
             newLifeGesture();
-            for(auto& mode:modes)for(int ch=0;ch<2;++ch){
-                const double strike=std::min(0.04,0.16*std::sqrt(channelFastPower[ch]));
-                mode.y1[ch]+=std::copysign(strike,dry[ch])*mode.strikeWeight;
-            }
         }
         if(sinceOnset<int(rate*2))++sinceOnset;
         if(attackHold){--attackHold;attackGate*=gateDown;}else attackGate=gateUp*attackGate+(1-gateUp);
@@ -244,7 +253,7 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         if(current.nerve>1e-7||target.nerve>1e-7)nerveEngine.process(dry.data(),nerveOutput.data(),1);
         const auto metal=metalTick(filtered),scatter=scatterTick(filtered),shadow=shadowTick(filtered);
         for(int channel=0;channel<2;++channel){
-            const std::array<float,4> layer{nerveOutput[channel]-dry[channel],4*current.metal*metal[channel],
+            const std::array<float,4> layer{nerveOutput[channel]-dry[channel],current.metal*(metal[channel]-filtered[channel]),
                 current.scatter*scatter[channel],current.shadow*shadow[channel]*0.65f};
             for(std::size_t i=0;i<layer.size();++i){wet[channel]+=layer[i];activitySum[i]+=double(layer[i])*layer[i];}
             float safe=wet[channel];for(auto& filter:postHighpass)safe=filter.tick(safe,channel);

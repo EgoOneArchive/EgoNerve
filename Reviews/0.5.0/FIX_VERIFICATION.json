@@ -1,0 +1,24 @@
+{
+  "vst3_sha256": "58ceba75467a0b1e1c99d9d4564b5065347e674bfde2d4e6a2a76a0b090cbbef",
+  "amount": 0.625,
+  "checks": [
+    {
+      "frequency": 6000,
+      "protect": 0,
+      "source_gain_db": -2.4987515679915733,
+      "passed": true
+    },
+    {
+      "frequency": 7000,
+      "protect": 1,
+      "source_gain_db": -2.397129100278236,
+      "passed": true
+    }
+  ],
+  "finding": "METAL-PHASE-001",
+  "status": "fixed",
+  "reviewed_before_fix_sha256": "02c387b3c0f01b39bf82a607d82d66321656366e6dea1b3c7ea0700a5ebe107b",
+  "verified_by": "parent after applying the critic-proven local correction",
+  "ctest": "3 of 3 passed; source-only/superposition/no-body-tail and Amount cases included",
+  "installed_vst3_host": "12 presets, state, bypass, Hold passed"
+}
