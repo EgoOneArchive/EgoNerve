@@ -1,0 +1,1 @@
+Real signed-cache licence probe: cold dry, state isolation, smooth activation 0.000243858, smooth removal 0.000243859 OK

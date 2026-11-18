@@ -1,0 +1,44 @@
+{
+  "scope": "Independent narrow read-only review of0.6.1 clock hardening and aggregate activation limits. No AppData/cache/credentials, network/SSH, production writes, install or main build.",
+  "blocking_findings": [],
+  "checks": {
+    "clock_tests": "existing production ClockTests executable passed, including DPAPI temp-file tests and concurrent checkpoint merge",
+    "negative_verifier": "existing isolated LicenseAttack executable passed764assertions/711rejections/0unexpectedacceptances; static verifier test does not exercise runtimeclockguard",
+    "worker_audio_separation": "allowed/trustedNow perform atomic loads and arithmetic; clock/checkpoint mutation onworker orafterworkerstop",
+    "same_grant": "fixed monotonicdeadline retained across ordinaryrechecks and revoke; freshverifiedonline explicitlyresets",
+    "cache_checkpoint": "missing/invalid protectedcheckpoint fails cachedaccess; onlyfreshverifiednetworkbranch creates/replaces",
+    "online_recovery": "signediat resetscheckpoint/memory after200reply signature/device/product/time verification",
+    "rate_sql": "IP/licence keys independentofHWID; integerplaceholderbinding; conditionalUPSERT atomicallycapswindow; no attacker-controlled SQL"
+  },
+  "residual_limits": [
+    {
+      "id": "CLOCK-HOSTILE-RESTART-LIMIT",
+      "classification": "accepted threat-model limitation; not a cryptographic forgery",
+      "files": [
+        "Source/License.h:99",
+        "Source/License.h:53",
+        "Source/LicenseClock.h:21"
+      ],
+      "repro": "Freeze walltime, start a newprocess, terminate abruptly before60speriodicpersist/destructor, repeat. Eachfreshpolicyusesunchangedcheckpointfloor andnewmonotonicdeadline. No checkpoint snapshotrestore required.",
+      "probe_result": {
+        "all_sessions_allowed": true,
+        "simulated_elapsed_seconds": 3776,
+        "signed_lifetime_seconds": 3600,
+        "persisted_floor_unchanged": true
+      },
+      "mitigation_tradeoff": "Strictuncleanshutdownrequiresonlinerecovery would blocklegitimateofflineFLcrashes; fullhostileclock/processcontrolneedsstrongertrustedstate. Parent explicitly accepted thislimit and narrowed publicclaims."
+    },
+    "DPAPIcurrentuserbinding doesnotstop hostilecode runningasthesameWindowsuser from decrypting/resealing orrestoringstate.",
+    "Binarypatching andfullsystemrollback remainoutsidecoverage."
+  ],
+  "source_hashes": {
+    "Source/LicenseClock.h": "fe9e289f7abb5bb90998bca2482a42bb9637d65bf26ee3abd99bde43dfe25ebf",
+    "Source/License.h": "3fa8b30cd5ff7f2c241a063f0e5bfba8c7f18132abd7f343cef785ceebd938e6",
+    "Server/src/PluginLicense.php": "58b9d99cf53fb32a57c0c2489166350f2755d2ac2e3a82b7de641049d7465aeb",
+    "Test/license_clock_tests.cpp": "15622544a804d9d3180ba85f292879a3d271a16a0e045f4aa66e71c47700ffce"
+  },
+  "limitations": [
+    "No newserverloadtest/networkaccess bycritic; parent reportsisolatedactualclassconcurrencytests",
+    "No liveFL/Windows10/audioaudition"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "cases": {
+    "valid_signature_and_claims": 200,
+    "repeat_same_device": 200,
+    "different_device": 403,
+    "cross_product": 403,
+    "invalid_key": 403,
+    "invalid_hwid": 400,
+    "unknown_product": 400,
+    "revoked": 403,
+    "unverified": 403,
+    "empty_key": 400,
+    "overlong_key": 400,
+    "revoked_after_binding": 403
+  },
+  "class_sha256": "a36ca24877fb2fb5c6985bef03e06c0d80838c05e1a8572cc1c5a4c51fc49743",
+  "aggregate_rate_tests": {
+    "eight_concurrent_workers_accepted_exactly_240_of_800": true,
+    "window_reset": true
+  },
+  "real_database_untouched": true,
+  "ephemeral_signer_only": true,
+  "limits": [
+    "isolatedSQLite harness; old per-device throttle stubbed, HTTP tested separately"
+  ],
+  "staged_candidate": false
+}

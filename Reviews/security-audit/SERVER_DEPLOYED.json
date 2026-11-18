@@ -1,0 +1,5 @@
+{
+  "backup": "/opt/ego-one/backups/egonerve-security-20261118-095941-1985d833",
+  "sha256": "58b9d99cf53fb32a57c0c2489166350f2755d2ac2e3a82b7de641049d7465aeb",
+  "php_lint": true
+}

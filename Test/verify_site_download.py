@@ -22,7 +22,7 @@ def get(path,authenticated=True):
     headers={'X-Api-Token':token} if authenticated else {}
     with urllib.request.urlopen(urllib.request.Request('https://ego-one.ru'+path,headers=headers),timeout=30) as r:return r.read()
 download=json.loads(get('/api/v1/download?product=9'))
-assert download['ok'] and download['version']=='0.6.0' and download['sha256']==metadata['sha256']
+assert download['ok'] and download['version']==metadata['version'] and download['sha256']==metadata['sha256']
 assert download['license']['key'].startswith('EGO-NERVE-')
 encrypted=get(download['url']);enc=download['enc'];assert enc['algo']=='aes-256-cbc'
 decrypt=Cipher(algorithms.AES(base64.b64decode(enc['key'])),modes.CBC(base64.b64decode(enc['iv']))).decryptor()
@@ -32,13 +32,13 @@ with zipfile.ZipFile(io.BytesIO(archive)) as z:
     names=z.namelist();assert 'install.bat' in names and 'install.ps1' in names
     assert not any('activation' in n.lower() or '.pem' in n.lower() or n.lower().endswith('license.json') for n in names)
     manifest=json.loads(z.read('SHA256.json'))
-    assert manifest['version']=='0.6.0' and manifest['product']=='egonerve'
+    assert manifest['version']==metadata['version'] and manifest['product']=='egonerve'
     for name,digest in manifest['files'].items():assert hashlib.sha256(z.read('EgoNerve.vst3/'+name)).hexdigest()==digest
     assert manifest['files']['Contents/x86_64-win/EgoNerve.vst3']==metadata['vst3_sha256']
 try:get(download['url'],False)
 except urllib.error.HTTPError as error:assert error.code in (401,403)
 else:raise AssertionError('Unauthenticated file unexpectedly available')
-report={'product':'egonerve','version':'0.6.0','authenticated_download':True,'encrypted_http_roundtrip':True,
+report={'product':'egonerve','version':metadata['version'],'authenticated_download':True,'encrypted_http_roundtrip':True,
         'zip_sha256':metadata['sha256'],'all_manifest_files_verified':True,'account_license_prefix':True,
         'unauthenticated_file_denied':True,'no_credentials_in_package':True}
 (music/'DOWNLOAD_VERIFIED.json').write_text(json.dumps(report,indent=2)+'\n')

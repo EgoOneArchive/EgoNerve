@@ -15,6 +15,12 @@ juce::String sign(const juce::var& claims,const juce::RSAKey& key){
 }
 }
 int main(int argc,char** argv){try{
+    if(argc==2&&juce::String(argv[1])=="--runtime"){
+        egonerve::License license;const auto until=juce::Time::getMillisecondCounterHiRes()+20000;
+        while(!license.allowed()&&juce::Time::getMillisecondCounterHiRes()<until)juce::Thread::sleep(20);
+        require(license.allowed(),"runtime activation/checkpoint not ready");
+        std::cout<<"Runtime licence and protected clock checkpoint verified\n";return 0;
+    }
     if(argc==2){
         juce::int64 expiry=0;
         require(egonerve::License::verify(juce::File(juce::String::fromUTF8(argv[1])).loadFileAsString(),egonerve::License::machineId(),juce::Time::currentTimeMillis()/1000,expiry),"production signed licence refused");

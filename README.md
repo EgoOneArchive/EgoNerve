@@ -1,4 +1,4 @@
-# EgoNerve 0.6.0 — recorded-material texture effect
+# EgoNerve 0.6.1 — recorded-material texture effect
 
 Windows x64 VST3 with Nerve roughness, input-driven metallic modulation, forward grains and spectral memory. Master Mix is fixed at 100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
@@ -30,3 +30,6 @@ Earlier prototypes are preserved in local Git (0.1 a209c55;0.2 0025c3c). Roughne
 Activation uses the existing EgoOne account and product-specific RSA2048/SHA256 signed, device-bound licences. The private signing key remains on the server. Cached access lasts up to 30 days and renews on a background worker. Without a valid licence the processor smoothly passes the original audio. Project state never contains entitlement. Percentage displays use whole integers while DSP/automation preserve their precision.
 
 DSP/host regressions require a genuine signed licence for this machine; verifier tests use separate test-only keys. The explicit regression --license-probe <signed-cache> preserves/removes/restores the cache to check activation transitions. Run it with DAWs closed. No runtime environment-variable licence bypass is compiled.
+
+
+0.6.1 activation hardening: a monotonic grant deadline and Windows DPAPI clock checkpoint prevent ordinary clock rollback and cache-only restoration from restarting offline access. Missing/corrupt checkpoint requires verified online refresh. Clock data is merged atomically across processes; audio checks are read-only atomics. A full local account/system snapshot or patched binary remains outside this protection. The activation endpoint also enforces atomic aggregate request limits per IP and licence.

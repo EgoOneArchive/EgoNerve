@@ -18,12 +18,13 @@ void set(EgoNerveProcessor& processor,const char* id,float value){auto* paramete
 // overwrite a restored file during teardown. No credential contents are logged.
 struct LicenceCacheSnapshot {
     struct Entry {juce::File file;bool existed=false;juce::MemoryBlock bytes;};
-    std::array<Entry,2> entries;
+    std::array<Entry,3> entries;
     bool restored=false;
     LicenceCacheSnapshot(){
         const auto directory=egonerve::License::directory();
         entries[0].file=directory.getChildFile("license.json");
         entries[1].file=directory.getChildFile("activation.txt");
+        entries[2].file=directory.getChildFile("clock.dat");
         for(auto& entry:entries){
             require(!entry.file.isDirectory(),"licence cache path is a directory");
             entry.existed=entry.file.existsAsFile();
@@ -62,6 +63,10 @@ void licenceProbe(const juce::File& fixture){
         block();for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)require(signal.getSample(ch,i)==.25f,"unlicensed project restore enables processing");
         require(egonerve::License::directory().createDirectory(),"cannot create licence cache directory");
         require(original.entries[0].file.replaceWithText(document),"cannot stage signed licence cache");
+        juce::MemoryOutputStream decoded;juce::Base64::convertFromBase64(decoded,juce::JSON::parse(document)["payload"].toString());
+        const auto issued=juce::int64(juce::JSON::parse(decoded.toUTF8())["iat"]);juce::int64 floor=0;
+        egonerve::ClockCheckpoint checkpoint(original.entries[2].file,egonerve::License::machineId());
+        require(checkpoint.setFromOnline(issued,floor)==egonerve::ClockCheckpoint::Result::ok,"cannot stage genuine-fixture clock checkpoint");
         auto waitAllowed=[&](bool expected){
             const auto deadline=juce::Time::getMillisecondCounterHiRes()+4000;
             while(processor->license.allowed()!=expected&&juce::Time::getMillisecondCounterHiRes()<deadline)juce::Thread::sleep(20);
@@ -81,6 +86,11 @@ void licenceProbe(const juce::File& fixture){
             return maxStep;
         };
         waitAllowed(true);const auto activationStep=transition(attenuated);
+        require(original.entries[2].file.deleteFile(),"cannot remove probe checkpoint");
+        waitAllowed(false);transition(.25f);
+        require(!original.entries[2].file.existsAsFile(),"offline cache silently repairs missing clock checkpoint");
+        require(checkpoint.setFromOnline(issued,floor)==egonerve::ClockCheckpoint::Result::ok,"cannot restore probe checkpoint");
+        waitAllowed(true);transition(attenuated);
         require(original.entries[0].file.deleteFile(),"cannot remove probe licence cache");
         waitAllowed(false);const auto removalStep=transition(.25f);
         std::cout<<"Real signed-cache licence probe: cold dry, state isolation, smooth activation "<<activationStep<<", smooth removal "<<removalStep<<" OK\n";

@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_cryptography/juce_cryptography.h>
 #include "LicensePublic.h"
+#include "LicenseClock.h"
 
 namespace egonerve {
 // Disk, RSA and HTTP work never run from processBlock. The audio thread reads
@@ -43,14 +44,18 @@ public:
             ||issued<=0||issued>now+300||exp<=now||exp<=issued||exp-issued>30*86400)return false;
         expiry=exp;return true;
     }
-    License():Thread("EgoNerve licence"),device(machineId()) {
+    License():Thread("EgoNerve licence"),device(machineId()),checkpoint(directory().getChildFile("clock.dat"),device) {
         check(readBounded(directory().getChildFile("license.json"),8192));startThread();
     }
     ~License() override {
         signalThreadShouldExit();{const juce::ScopedLock guard(lock);if(active)active->cancel();}
-        notify();stopThread(12000);
+        notify();
+        if(stopThread(12000)){
+            juce::int64 floor=0;const auto trusted=clock.trustedNow(juce::Time::currentTimeMillis()/1000,steadyNow());
+            if(trusted>0)checkpoint.mergeAndSave(trusted,floor);
+        }
     }
-    bool allowed() const {return expires.load(std::memory_order_relaxed)>juce::Time::currentTimeMillis()/1000;}
+    bool allowed() const {return clock.allowed(juce::Time::currentTimeMillis()/1000,steadyNow());}
     juce::String status() const {const juce::ScopedLock guard(lock);return allowed()?message:(message=="Licensed / device bound"?"Sign in to activate EgoNerve":message);}
     void activate(juce::String key){
         key=key.trim();const juce::ScopedLock guard(lock);
@@ -67,23 +72,45 @@ public:
 private:
     static juce::String readBounded(const juce::File& file,juce::int64 limit){return file.getSize()<=limit?file.loadFileAsString():juce::String();}
     const juce::String device,session=juce::Uuid().toString().removeCharacters("-");
-    std::atomic<juce::int64> expires{0};
+    ClockPolicy clock;
+    ClockCheckpoint checkpoint;
+    juce::int64 lastCheckpointSave=0;
+    bool serverRefused=false;
     juce::CriticalSection lock;
     juce::WebInputStream* active=nullptr;
     juce::String pending,message="Sign in to activate EgoNerve";
+    static juce::int64 steadyNow(){return juce::int64(juce::Time::getMillisecondCounterHiRes());}
+    static juce::int64 issuedAt(const juce::String& document){
+        juce::MemoryOutputStream body;
+        if(!juce::Base64::convertFromBase64(body,juce::JSON::parse(document)["payload"].toString()))return 0;
+        return juce::int64(juce::JSON::parse(body.toUTF8())["iat"]);
+    }
     void check(const juce::String& document){
-        juce::int64 expiry=0;
-        const bool valid=verify(document,device,juce::Time::currentTimeMillis()/1000,expiry);
-        expires.store(valid?expiry:0,std::memory_order_relaxed);
-        if(valid){const juce::ScopedLock guard(lock);message="Licensed / device bound";}
+        juce::int64 expiry=0,floor=0;
+        const auto wall=juce::Time::currentTimeMillis()/1000,steady=steadyNow();
+        if(serverRefused||!verify(document,device,wall,expiry)){clock.revoke();return;}
+        if(checkpoint.load(floor)!=ClockCheckpoint::Result::ok){
+            clock.revoke();const juce::ScopedLock guard(lock);message="Connect once to refresh activation";return;
+        }
+        const auto fingerprint=juce::SHA256(document.toRawUTF8(),std::size_t(document.getNumBytesAsUTF8())).toHexString();
+        if(!clock.authorize(fingerprint,issuedAt(document),expiry,wall,steady,floor)){
+            const juce::ScopedLock guard(lock);message="Check your computer date, then reconnect";return;
+        }
+        if(lastCheckpointSave==0||steady-lastCheckpointSave>=60000){
+            if(checkpoint.mergeAndSave(clock.trustedNow(wall,steady),floor)!=ClockCheckpoint::Result::ok){
+                clock.revoke();const juce::ScopedLock guard(lock);message="Connect once to refresh activation";return;
+            }
+            lastCheckpointSave=steady;
+        }
+        const juce::ScopedLock guard(lock);message="Licensed / device bound";
     }
     void run() override {
         juce::int64 nextRenewal=0;
         while(!threadShouldExit()){
             check(readBounded(directory().getChildFile("license.json"),8192));
             juce::String key;{const juce::ScopedLock guard(lock);key=pending;pending.clear();}
-            if(key.isEmpty()&&juce::Time::currentTimeMillis()>=nextRenewal){
-                key=readBounded(directory().getChildFile("activation.txt"),128).trim();nextRenewal=juce::Time::currentTimeMillis()+120000;
+            if(key.isEmpty()&&steadyNow()>=nextRenewal){
+                key=readBounded(directory().getChildFile("activation.txt"),128).trim();nextRenewal=steadyNow()+120000;
             }
             if(key.isNotEmpty()){
                 auto* object=new juce::DynamicObject();object->setProperty("key",key);object->setProperty("hwid",device);
@@ -101,17 +128,22 @@ private:
                 if(threadShouldExit())return;
                 const auto reply=response.toUTF8();juce::int64 expiry=0;
                 if(code==200&&verify(reply,device,juce::Time::currentTimeMillis()/1000,expiry)){
-                    const auto storage=directory();
-                    if(storage.createDirectory()&&storage.getChildFile("license.json").replaceWithText(reply)
-                        &&storage.getChildFile("activation.txt").replaceWithText(key))check(reply);
+                    const auto storage=directory();juce::int64 floor=0;
+                    if(storage.createDirectory()&&checkpoint.setFromOnline(issuedAt(reply),floor)==ClockCheckpoint::Result::ok
+                        &&storage.getChildFile("license.json").replaceWithText(reply)
+                        &&storage.getChildFile("activation.txt").replaceWithText(key)){
+                        serverRefused=false;
+                        if(!clock.allowed(juce::Time::currentTimeMillis()/1000,steadyNow()))clock.resetFromOnline(floor,steadyNow());
+                        lastCheckpointSave=0;check(reply);
+                    }
                     else {const juce::ScopedLock guard(lock);message="Cannot save licence in your user folder";}
                 }else{
                     const bool refusedCurrent=code==403&&key==readBounded(directory().getChildFile("activation.txt"),128).trim();
-                    if(refusedCurrent){expires=0;directory().getChildFile("license.json").deleteFile();}
+                    if(refusedCurrent){serverRefused=true;clock.revoke();directory().getChildFile("license.json").deleteFile();}
                     const juce::ScopedLock guard(lock);
                     message=code==403?"Licence refused / expired / another device":allowed()?"Offline grace / licensed":"Activation failed - check key or connection";
                 }
-                nextRenewal=juce::Time::currentTimeMillis()+120000;
+                nextRenewal=steadyNow()+120000;
             }
             wait(1000);
         }

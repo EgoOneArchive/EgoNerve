@@ -33,6 +33,8 @@ temporary.replace(archive)
 report={'version':version,'archive':str(archive),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
     'vst3_sha256':files['Contents/x86_64-win/EgoNerve.vst3'],'package':str(package),'external_audio_services':[],
     'licensing':{'activation_endpoint':'https://ego-one.ru/api/v1/plugin/activate','offline_grace_days':30,
-        'product':'egonerve','signature':'RSA2048 PKCS1-v1.5 SHA256','device_bound':True}}
+        'product':'egonerve','signature':'RSA2048 PKCS1-v1.5 SHA256','device_bound':True,
+        'running_clock':'monotonic deadline','checkpoint':'Windows DPAPI, current user and device',
+        'missing_checkpoint':'verified online refresh required'}}
 (output/('RELEASE_'+'.'.join(version.split('.')[:2])+'.json')).write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(report,indent=2))

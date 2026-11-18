@@ -1,0 +1,17 @@
+Test project C:/Users/nnull/dev/EgoNerve/build
+    Start 1: EgoNerveCoreTests
+1/6 Test #1: EgoNerveCoreTests ................   Passed    2.42 sec
+    Start 2: EgoNerveRegression
+2/6 Test #2: EgoNerveRegression ...............   Passed   11.11 sec
+    Start 3: EgoNerveVST3Host
+3/6 Test #3: EgoNerveVST3Host .................   Passed    1.94 sec
+    Start 4: EgoNerveLicenseTests
+4/6 Test #4: EgoNerveLicenseTests .............   Passed    3.07 sec
+    Start 5: EgoNerveClockTests
+5/6 Test #5: EgoNerveClockTests ...............   Passed    0.11 sec
+    Start 6: EgoNerveAttackTests
+6/6 Test #6: EgoNerveAttackTests ..............   Passed    7.61 sec
+
+100% tests passed out of 6
+
+Total Test time (real) =  26.29 sec

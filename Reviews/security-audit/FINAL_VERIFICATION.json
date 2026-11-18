@@ -1,0 +1,31 @@
+{
+  "version": "0.6.1",
+  "vst3_sha256": "e263bce30bcb40f8c4375c572e94c555c0d78ac60ae62055ab2f939a5df7b2b1",
+  "zip_sha256": "1e8f296a2741a186b4aa60a4eee531bc3063ee96984bb9ca91bc551939a99b6c",
+  "checks": {
+    "ctest": "6/6",
+    "negative_assertions": 764,
+    "negative_unexpected_acceptances": 0,
+    "runtime_signed_grant": "passed",
+    "missing_checkpoint_dry": "passed",
+    "smooth_gate_transitions": "passed",
+    "concurrent_valid_refresh_false_denials": 0,
+    "installer": "4/4",
+    "server_authorization_isolated_cases": 12,
+    "server_concurrent_limiter": "240 accepted of800 attempts by8workers",
+    "actual_HTTP_negative_cases": "passed"
+  },
+  "changes": [
+    "monotonic grant expiry and renewal timer",
+    "DPAPI checkpoint, missing/tampered state requires online refresh",
+    "preserved live grant during normal worker refresh",
+    "atomic aggregate IP/license limits independent of supplied HWID"
+  ],
+  "critic": {
+    "initial": "INITIAL_REVIEW.json",
+    "hardening": "CLOCK_REVIEW.json",
+    "final_small_parent_fix": "read-only audio bounds plus100000 concurrent same-grant refreshes verified byClockTests"
+  },
+  "limits": "See SCOPE_AND_LIMITS.json: hostile local account/system/clock/process control and binary patching remain outside the guarantee.",
+  "z_ai": "Activation wording review only; no code edits"
+}

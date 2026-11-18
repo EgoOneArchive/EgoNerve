@@ -5,7 +5,7 @@
   },
   "src/PluginLicense.php": {
     "before": "324980507fadf1a38197e37bd4d36a501dc7a18800be2272d9b0a638229be5ec",
-    "after": "4e818b06b6044e8576b491be6e49ecbe0b569af9ea09083661a09845b543bf9f"
+    "after": "58b9d99cf53fb32a57c0c2489166350f2755d2ac2e3a82b7de641049d7465aeb"
   },
   "src/Catalog.php": {
     "before": "a3a7dc874c327d32b25cd85b46a1cb20af0f96766fced596208ccf302e35fe53",

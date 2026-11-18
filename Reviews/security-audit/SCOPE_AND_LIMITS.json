@@ -1,0 +1,21 @@
+{
+  "scope": "EgoNerve account activation and device-bound licence enforcement",
+  "trusted_components": [
+    "HTTPS API",
+    "server-only RSA private key",
+    "signed product/device/time claims"
+  ],
+  "ordinary_cases": [
+    "signature tampering rejected",
+    "cross product/device rejected",
+    "expired cached grants rejected",
+    "deleted/corrupt checkpoint requires online refresh",
+    "running-process wall clock rollback does not reset monotonic lifetime"
+  ],
+  "remaining_limits": [
+    "Offline revocation cannot be learned before server contact; signed offline grace lasts up to30days.",
+    "Same Windows account/administrator can control clock, force-kill/restart process, restore snapshots or mint DPAPI checkpoint data. No trusted hardware time counter is used.",
+    "Binary patching/reverse engineering is outside the guarantee. This is not an unbreakable DRM claim."
+  ],
+  "z_ai_scope": "Read-only wording review only, no source code or technical edits"
+}

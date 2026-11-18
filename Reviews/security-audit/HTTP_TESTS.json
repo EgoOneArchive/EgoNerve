@@ -1,0 +1,18 @@
+{
+  "cases": {
+    "different_device": 403,
+    "cross_product": 403,
+    "unknown_product": 400,
+    "invalid_hwid": 400,
+    "empty_key": 400,
+    "overlong_key": 400,
+    "valid_after_negatives": 200,
+    "plain_direct": 404,
+    "private_signer": 404,
+    "git": 403,
+    "environment": 403
+  },
+  "production_licence_unchanged": true,
+  "loads": 11,
+  "no_secrets_logged": true
+}

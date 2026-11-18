@@ -1,0 +1,67 @@
+{
+  "scope": "Read-only fresh activation/protection review of EgoNerve0.6 baseline71e8a55. No production network, credentials, AppData cache, clock changes, installs, primary build or product edits.",
+  "baseline_commit": "71e8a55",
+  "findings": [
+    {
+      "id": "CLOCK-ROLLBACK-001",
+      "severity": "P2 hardening / licence-expiry policy gap",
+      "confirmed": true,
+      "files": [
+        {
+          "path": "Source/License.h",
+          "lines": [
+            43,
+            53,
+            76,
+            83,
+            85,
+            86,
+            114
+          ]
+        }
+      ],
+      "description": "Runtime verification, allowed() and renewal deadlines rely entirely on the local wall clock. The same signed token rejected past exp becomes valid again if wall time returns inside its signed iat..exp window. Repeated clock rollback can therefore extend local offline usage beyond30real days. This does not forge a signature or transfer a token to another HWID.",
+      "attacker_requirement": "Control of the Windows system clock (normally administrative privilege), a previously valid same-device token, and offline/network-blocked renewal. No binary patch is necessary.",
+      "probe": "clock_probe.cpp invokes the actual verifyFor inline implementation with an ephemeral test key and simulated now values; no live cache or clock was accessed.",
+      "results": {
+        "initial_valid": true,
+        "past_expiry_valid": false,
+        "rollback_inside_signed_window_valid": true,
+        "rollback_before_iat_minus300_valid": false
+      },
+      "minimal_fix": "Monotonic remaining-time deadline per accepted grant and monotonic renewal timer. For across-restart resistance, worker-managed device/user-bound DPAPI high-water checkpoint, atomic shared-instance-safe updates, fail closed until online revalidation if a required checkpoint is absent or invalid.",
+      "residual_limit": "Restoring a complete older OS/user snapshot remains possible without a trusted hardware counter or mandatory online service; do not promise unbreakable DRM."
+    }
+  ],
+  "nonblocking_hardening": [
+    {
+      "id": "RATE-LIMIT-HWID-002",
+      "file": "Server/src/PluginLicense.php",
+      "line": 17,
+      "description": "Per-licence pulse throttle includes attacker-supplied HWID. An owner of a valid key can rotate HWID values to bypass this individual quota. Add a global per-IP/per-license cap before per-device counters/SQLite write transaction.",
+      "status": "Source policy gap only; availability impact was not load-tested, external/global web-server rate limits not reviewed."
+    }
+  ],
+  "confirmed_safeguards": [
+    "Exact PKCS1v1.5 SHA256 digest block, full2048-bit modulus,256-byte signature and signature<modulus checked before claims.",
+    "Signed product,edition,HWID,iat,exp validated; no successful signature/device/product forgery identified.",
+    "Audio gate uses allowed() independently of project parameter state; no environment runtime licence bypass found.",
+    "Activation uses HTTPS with standard JUCE/WinINet certificate validation and redirects disabled.",
+    "Server rechecks revoke/verification under write transaction and enforces first-bound HWID.",
+    "Random256-bit product-specific activation keys; production private signing key is not present in reviewed source.",
+    "Body/document limits8192/4096/256 bytes limit signature parser work.",
+    "Worker owns network/disk/RSA work; audio path reads atomic expiry/time only."
+  ],
+  "design_limits": [
+    "A previously signed30day offline grant cannot learn remote revocation while disconnected. That grace is deliberate; immediate offline revocation must not be promised.",
+    "MachineGuid binding is OS identity rather than immutable trusted hardware; OS cloning or administrator modification can duplicate it.",
+    "A user controlling the executable/process can patch a local audio gate. No anti-tamper/obfuscation claim was established.",
+    "Network cancellation uses JUCE cancel then12s stop; no independent blackholed-TLS/shutdown fault injection performed.",
+    "No human audition, liveFL, Windows10 or productionendpoint verification performed by this critic."
+  ],
+  "evidence": [
+    "clock_probe.cpp",
+    "clock_probe.bat"
+  ],
+  "product_changes": false
+}
