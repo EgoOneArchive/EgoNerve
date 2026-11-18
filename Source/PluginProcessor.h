@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <limits>
 #include "TextureRack.h"
+#include "License.h"
 
 class EgoNerveProcessor final:public juce::AudioProcessor {
 public:
@@ -22,7 +23,7 @@ public:
     bool acceptsMidi() const override{return false;}
     bool producesMidi() const override{return false;}
     bool isMidiEffect() const override{return false;}
-    double getTailLengthSeconds() const override{return values[17]->load()>=0.5f?std::numeric_limits<double>::infinity():12;}
+    double getTailLengthSeconds() const override{return !license.allowed()?0:values[17]->load()>=0.5f?std::numeric_limits<double>::infinity():12;}
     int getNumPrograms() override{return int(presets.size());}
     int getCurrentProgram() override{return currentProgram.load();}
     void setCurrentProgram(int) override;
@@ -31,6 +32,7 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
     juce::AudioProcessorValueTreeState state;
+    egonerve::License license;
     std::atomic<float> inputPeak{0},outputPeak{0};
     std::array<std::atomic<float>,4> activity;
 private:

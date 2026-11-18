@@ -3,7 +3,7 @@ import hashlib,json,os,re,subprocess,tempfile,zipfile
 from pathlib import Path
 
 version=re.search(r'project\(EgoNerve VERSION ([\d.]+)',(Path(__file__).resolve().parents[1]/'CMakeLists.txt').read_text()).group(1)
-archive=Path.home()/('Music/EgoNerve/EgoNerve_'+version+'_Test.zip')
+archive=Path.home()/('Music/EgoNerve/EgoNerve_'+version+'.zip')
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 checks=[]
 with tempfile.TemporaryDirectory(prefix='EgoNerve installer test ') as temporary:

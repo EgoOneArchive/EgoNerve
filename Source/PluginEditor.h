@@ -42,10 +42,13 @@ private:
     void selectLayer(int);
     void timerCallback() override;
     void drawSource(juce::Graphics&);
+    void showActivation();
+    std::unique_ptr<juce::AlertWindow> activationDialog;
     EgoNerveProcessor& processor;
     NerveLook look;
     juce::ComboBox presets;
     juce::TextButton previous{"<"},next{">"};
+    juce::TextButton activation{"ACTIVATE"};
     juce::ToggleButton sync{"SYNC"},hold{"HOLD"},bass{"KEEP BASS"},bypass{"BYPASS"};
     juce::Slider life;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lifeAttachment;

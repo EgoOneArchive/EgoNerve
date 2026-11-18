@@ -1,0 +1,44 @@
+{
+  "review_scope": "0.6 licence/signature/gate/UI/site source review; no credential reads, SSH, install or product changes",
+  "findings": [
+    {
+      "id": "LICENSE-TEST-FIXTURE-001",
+      "severity": "P2",
+      "file": "Test/license_tests.cpp",
+      "line": 20,
+      "confirmed": true,
+      "description": "Deterministic JUCE createKeyPair2048 seeds produce 2047-bit modulus, rejected correctly by production verifier. Current test executable fails signed valid licence refused. Independent probe prints highestBit2046, bits2047.",
+      "minimal_fix": "Generate fixture until modulus highestBit2047 or choose validated2048bit seeds; keep production strict2048 check."
+    },
+    {
+      "id": "ACTIVATION-DIALOG-LIFETIME-002",
+      "severity": "P2",
+      "file": "Source/PluginEditor.cpp",
+      "line": 195,
+      "confirmed": "source lifecycle confirmed; live DLL unload not tested",
+      "description": "Activation AlertWindow has no owning editor member/parent cleanup; editor destructor never dismisses it. SafePointer stops editor dereference but leaves modal window/callback alive when editor closes.",
+      "minimal_fix": "Own one dialog in editor, dismiss/delete it during editor destruction; test modal count returns after editor destruction."
+    }
+  ],
+  "checks": {
+    "parameter_ids_unchanged": true,
+    "factory_presets_unchanged": true,
+    "server_staged_hashes_match": {
+      "src/PluginAccess.php": true,
+      "src/PluginLicense.php": true,
+      "src/Catalog.php": true,
+      "views/EgoGenAccount.php": true,
+      "views/admin/dashboard.php": true,
+      "public/index.php": true
+    },
+    "rsa_structure": "Exact PKCS1v1.5 SHA256 digest block,256byte signature,value<modulus,production2048bit modulus",
+    "bindings": "product,edition,device,iat,exp; no state grants or runtime env bypass in source",
+    "audio_gate": "Unlicensed cold start dry; atomic expiry and time only on audio path;20ms dry crossfade on change",
+    "formatting": "Percentages use integer roundToInt in UI and host; DSP floats preserved"
+  },
+  "limitations": [
+    "No server/production endpoint test by critic",
+    "No AppData cache or activation credential access",
+    "No live FL,subjective audition,Windows10 or DLL-unload crash test"
+  ]
+}

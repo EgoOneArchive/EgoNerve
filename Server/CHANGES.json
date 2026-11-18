@@ -1,0 +1,26 @@
+{
+  "src/PluginAccess.php": {
+    "before": "0085ca8019db0f9986c93af72013079e0159507340f81bd576713aa6c94a6300",
+    "after": "c03c7679f1025a953eceff81c7f0fdcf6c9cc2f1f12580f5febd95a630896f38"
+  },
+  "src/PluginLicense.php": {
+    "before": "324980507fadf1a38197e37bd4d36a501dc7a18800be2272d9b0a638229be5ec",
+    "after": "4e818b06b6044e8576b491be6e49ecbe0b569af9ea09083661a09845b543bf9f"
+  },
+  "src/Catalog.php": {
+    "before": "a3a7dc874c327d32b25cd85b46a1cb20af0f96766fced596208ccf302e35fe53",
+    "after": "058d8351893fea403718d591b67226d3467cf73da622f051152c216fe5652098"
+  },
+  "views/EgoGenAccount.php": {
+    "before": "2d16dd8613508f1bf1cd8ec20e5ff3b7dbc4f0798c0a04d8893ebad09bbcd323",
+    "after": "b40e03424c6d3e2b576e23e29c74f227490b1b802aef5e16eaf5c50724d262b2"
+  },
+  "views/admin/dashboard.php": {
+    "before": "1b7dd1fc9d5c4841c22a3bd2ec4e9e94510fa4b105b51d7e1b565a6f3f240320",
+    "after": "574203d2f67df77203f76cb4880e184b87ca96b84ecee99676ddd26bd023f706"
+  },
+  "public/index.php": {
+    "before": "aa7cae547717b5abe2889994d81ebd2c599a43f66de28457324bde5ee15cf12c",
+    "after": "f2fb5692f9a8ec1fcb0a28f47f2777a7ded9d075940db78a9a630710486976c8"
+  }
+}

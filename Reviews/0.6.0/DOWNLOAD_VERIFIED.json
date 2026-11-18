@@ -1,0 +1,11 @@
+{
+  "product": "egonerve",
+  "version": "0.6.0",
+  "authenticated_download": true,
+  "encrypted_http_roundtrip": true,
+  "zip_sha256": "dd3f26b55a9d7ba9d70bb974c48672b83d9aff1eafc726df373ea8ea6e4f310a",
+  "all_manifest_files_verified": true,
+  "account_license_prefix": true,
+  "unauthenticated_file_denied": true,
+  "no_credentials_in_package": true
+}

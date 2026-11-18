@@ -43,7 +43,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     juce::AudioProcessorValueTreeState::ParameterLayout result;
     auto knob=[&](const char* id,const char* name,float lo,float hi,float value,float centre=0){
         juce::NormalisableRange<float> range(lo,hi);if(centre>lo&&centre<hi)range.setSkewForCentre(centre);
-        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id,1},name,range,value));
+        const juce::String key(id);
+        const bool percent=lo==0&&hi==1;
+        auto attributes=juce::AudioParameterFloatAttributes()
+            .withStringFromValueFunction([key,percent](float v,int){
+                if(percent)return juce::String(juce::roundToInt(v*100))+"%";
+                if(key=="tune")return juce::String(juce::roundToInt(v))+" Hz";
+                if(key=="grain")return juce::String(juce::roundToInt(v))+" ms";
+                if(key=="output")return juce::String(v,1)+" dB";
+                return juce::String(v,2)+" s";
+            })
+            .withValueFromStringFunction([percent](const juce::String& text){
+                const float v=text.retainCharacters("0123456789.-").getFloatValue();return percent?v*.01f:v;
+            });
+        result.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id,1},name,range,value,attributes));
     };
     const auto& p=presets[0].values;
     knob("nerve","Nerve",0,1,p[0]);knob("character","Character",0,1,p[1]);knob("focus","Focus",0,1,p[2]);
@@ -88,7 +101,7 @@ void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass)
     if(!rack||buffer.getNumChannels()<1)return;
     // A host may start already bypassed. Start that stream dry; later switches
     // crossfade per sample while the rack keeps its history up to date.
-    const double dryTarget=hostBypass?1:0;
+    const double dryTarget=hostBypass||!license.allowed()?1:0;
     if(!bypassInitialized&&buffer.getNumSamples()>0){hostDryMix=dryTarget;bypassInitialized=true;}
     const int channels=juce::jmin(2,buffer.getNumChannels());
     const auto p=settings();

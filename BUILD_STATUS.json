@@ -1,13 +1,12 @@
 {
-  "version": "0.5.0",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5.0_Test.zip",
-  "sha256": "d7cece1edf26769f7f6d2cb785308c997b4ed25ccfdc5e653d237c607af2dc60",
-  "vst3_sha256": "58ceba75467a0b1e1c99d9d4564b5065347e674bfde2d4e6a2a76a0b090cbbef",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.5.0",
-  "external_runtime_services": [],
+  "version": "0.6.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.6.0.zip",
+  "sha256": "dd3f26b55a9d7ba9d70bb974c48672b83d9aff1eafc726df373ea8ea6e4f310a",
+  "vst3_sha256": "3f189090b62c20005a58bd4463c4c3762aff541c1ad070f47b634691778f0355",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.6.0",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.5.0-20261113-041604-41be433c",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.6.0-20261118-092243-2a4eea55",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -24,28 +23,31 @@
   ],
   "themes": 11,
   "tests": {
+    "ctest": "4/4 passed",
     "core": "passed",
-    "rack_processor_editor": "passed",
+    "rack_processor_state_editor": "passed",
     "real_vst3_host": "passed",
     "installed_vst3_host": "passed",
-    "installer": "4 checks passed",
-    "source_only_metal": "zero input, additivity and short release passed at32/48/96k",
-    "phase_amount_regression": "6/7k intermediate Amount verified in final actual VST3",
-    "other_layers": "Nerve/Scatter/Memory matched0.4 on real synth input withLife0/.8 andMetal0"
+    "installer": "4/4 passed",
+    "signature_product_device_time_tamper": "passed",
+    "production_server_signature": "passed",
+    "real_license_transition": "cold dry + smooth enable/disable passed",
+    "integer_percentages": "host and editor show integer values; DSP precision retained",
+    "activation_modal_destruction": "passed"
   },
   "critic": {
-    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.5.0\\REVIEW.json",
-    "fix_verification": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.5.0\\FIX_VERIFICATION.json",
-    "baseline_commit": "e291592",
+    "review": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.6.0\\REVIEW.json",
+    "fix_verification": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\0.6.0\\FIX_VERIFICATION.json",
     "findings_fixed": [
-      "METAL-PHASE-001: keep .60 source term outside the delayed oversampling branch"
+      "LICENSE-TEST-FIXTURE-001",
+      "ACTIVATION-DIALOG-LIFETIME-002"
     ],
     "remaining_blockers": []
   },
   "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.5\\Metal",
   "screenshots": {
-    "metal": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5.png",
-    "metal_white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.5_White.png"
+    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.6.png",
+    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.6_White.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
@@ -73,5 +75,51 @@
     "direct_component_aligned": true,
     "living_metal_preset": "Metal-only, other three layers at zero",
     "old_metal_sound_intentionally_replaced": true
-  }
+  },
+  "external_audio_services": [],
+  "licensing": {
+    "activation_endpoint": "https://ego-one.ru/api/v1/plugin/activate",
+    "offline_grace_days": 30,
+    "product": "egonerve",
+    "signature": "RSA2048 PKCS1-v1.5 SHA256",
+    "device_bound": true
+  },
+  "website": {
+    "version": "0.6.0",
+    "product_id": 9,
+    "file_id": 13,
+    "media_ids": [
+      14,
+      15
+    ],
+    "path": "EgoNerve_0.6.0_dd3f26b55a9d.zip",
+    "orig_name": "EgoNerve_0.6.0.zip",
+    "size": 4069905,
+    "sha256": "dd3f26b55a9d7ba9d70bb974c48672b83d9aff1eafc726df373ea8ea6e4f310a",
+    "description_sha256": "e56a2e5ab5b6b389a1ed1ea9204d10990991c929f78c883b313d488bd17c8bcd",
+    "encrypted_roundtrip_verified": true,
+    "uploaded_roundtrips_verified": true,
+    "server_backup": "/opt/ego-one/backups/egonerve-publish-20261118-062742-78e43504",
+    "public_catalog_verified": true,
+    "public_release_verified": true,
+    "public_screenshots_verified": true,
+    "product_url": "https://ego-one.ru/product/egonerve",
+    "screenshots": [
+      "/uploads/media/egonerve_0.6.0_1_597fc51113d6.png",
+      "/uploads/media/egonerve_0.6.0_2_5d21e939c652.png"
+    ],
+    "old_files_retained": true
+  },
+  "authenticated_download": {
+    "product": "egonerve",
+    "version": "0.6.0",
+    "authenticated_download": true,
+    "encrypted_http_roundtrip": true,
+    "zip_sha256": "dd3f26b55a9d7ba9d70bb974c48672b83d9aff1eafc726df373ea8ea6e4f310a",
+    "all_manifest_files_verified": true,
+    "account_license_prefix": true,
+    "unauthenticated_file_denied": true,
+    "no_credentials_in_package": true
+  },
+  "account_activation_installed": true
 }

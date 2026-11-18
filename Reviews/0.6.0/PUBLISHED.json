@@ -1,0 +1,26 @@
+{
+  "version": "0.6.0",
+  "product_id": 9,
+  "file_id": 13,
+  "media_ids": [
+    14,
+    15
+  ],
+  "path": "EgoNerve_0.6.0_dd3f26b55a9d.zip",
+  "orig_name": "EgoNerve_0.6.0.zip",
+  "size": 4069905,
+  "sha256": "dd3f26b55a9d7ba9d70bb974c48672b83d9aff1eafc726df373ea8ea6e4f310a",
+  "description_sha256": "e56a2e5ab5b6b389a1ed1ea9204d10990991c929f78c883b313d488bd17c8bcd",
+  "encrypted_roundtrip_verified": true,
+  "uploaded_roundtrips_verified": true,
+  "server_backup": "/opt/ego-one/backups/egonerve-publish-20261118-062742-78e43504",
+  "public_catalog_verified": true,
+  "public_release_verified": true,
+  "public_screenshots_verified": true,
+  "product_url": "https://ego-one.ru/product/egonerve",
+  "screenshots": [
+    "/uploads/media/egonerve_0.6.0_1_597fc51113d6.png",
+    "/uploads/media/egonerve_0.6.0_2_5d21e939c652.png"
+  ],
+  "old_files_retained": true
+}

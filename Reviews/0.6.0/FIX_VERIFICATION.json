@@ -1,0 +1,26 @@
+{
+  "vst3_sha256": "3f189090b62c20005a58bd4463c4c3762aff541c1ad070f47b634691778f0355",
+  "fixed_findings": [
+    "LICENSE-TEST-FIXTURE-001",
+    "ACTIVATION-DIALOG-LIFETIME-002"
+  ],
+  "verification": {
+    "full_modulus_fixture": "passed",
+    "signature_product_device_expiry_tamper": "passed",
+    "real_server_signature": "passed",
+    "activation_dialog_owned_and_destroyed": "passed",
+    "integer_percentage_display_float_DSP": "passed",
+    "all_ctest": "4/4 passed",
+    "real_signed_cache_transition": {
+      "cold_unlicensed": "exact dry",
+      "project_state_grants": false,
+      "activation_max_step": 0.000243858,
+      "removal_max_step": 0.000243859
+    },
+    "installer": "4/4 passed",
+    "installed_vst3_host": "passed12presets/state/bypass/Hold"
+  },
+  "limits": [
+    "Automated Windows11 host testing; no fresh subjective listening/liveFL/Windows10 acceptance"
+  ]
+}

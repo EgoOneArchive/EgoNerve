@@ -13,8 +13,99 @@ std::vector<float> tone(double rate,double duration,double frequency=1000){
 }
 double rms(const std::vector<float>& input,std::size_t start=0){double energy=0;for(std::size_t i=start;i<input.size();++i)energy+=double(input[i])*input[i];return std::sqrt(energy/(input.size()-start));}
 void set(EgoNerveProcessor& processor,const char* id,float value){auto* parameter=processor.state.getParameter(id);require(parameter!=nullptr,"missing parameter");parameter->setValueNotifyingHost(parameter->convertTo0to1(value));}
+// Only the explicit licence-probe command touches the real cache. Snapshot both
+// files before changing either, and outlive the processor so its worker cannot
+// overwrite a restored file during teardown. No credential contents are logged.
+struct LicenceCacheSnapshot {
+    struct Entry {juce::File file;bool existed=false;juce::MemoryBlock bytes;};
+    std::array<Entry,2> entries;
+    bool restored=false;
+    LicenceCacheSnapshot(){
+        const auto directory=egonerve::License::directory();
+        entries[0].file=directory.getChildFile("license.json");
+        entries[1].file=directory.getChildFile("activation.txt");
+        for(auto& entry:entries){
+            require(!entry.file.isDirectory(),"licence cache path is a directory");
+            entry.existed=entry.file.existsAsFile();
+            if(entry.existed)require(entry.file.loadFileAsData(entry.bytes),"cannot preserve licence cache");
+        }
+    }
+    void remove(){for(auto& entry:entries)if(entry.file.existsAsFile())require(entry.file.deleteFile(),"cannot temporarily remove licence cache");}
+    bool restore() noexcept {
+        bool ok=true;
+        for(auto& entry:entries){
+            if(entry.existed)ok=entry.file.replaceWithData(entry.bytes.getData(),entry.bytes.getSize())&&ok;
+            else if(entry.file.existsAsFile())ok=entry.file.deleteFile()&&ok;
+        }
+        restored=ok;return ok;
+    }
+    ~LicenceCacheSnapshot(){if(!restored&&!restore())std::cerr<<"Licence-probe cache restoration failed; restore the original licence files before continuing\n";}
+};
+void licenceProbe(const juce::File& fixture){
+    require(fixture.existsAsFile()&&fixture.getSize()<=8192,"signed licence fixture missing or oversized");
+    const auto document=fixture.loadFileAsString();juce::int64 expiry=0;
+    require(egonerve::License::verify(document,egonerve::License::machineId(),juce::Time::currentTimeMillis()/1000,expiry),"licence probe requires a genuine valid server signature");
+    LicenceCacheSnapshot original;original.remove();
+    {
+        auto processor=std::make_unique<EgoNerveProcessor>();
+        require(!processor->license.allowed(),"empty cache starts licensed");
+        processor->setCurrentProgram(7);set(*processor,"output",-24);
+        processor->prepareToPlay(48000,64);
+        juce::AudioBuffer<float> signal(2,64);juce::MidiBuffer midi;
+        auto block=[&]{
+            for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)signal.setSample(ch,i,.25f);
+            processor->processBlock(signal,midi);
+        };
+        block();for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)require(signal.getSample(ch,i)==.25f,"cold unlicensed audio is not exact dry");
+        juce::MemoryBlock state;processor->getStateInformation(state);processor->setStateInformation(state.getData(),int(state.getSize()));
+        require(!processor->license.allowed(),"project state grants a licence");
+        block();for(int ch=0;ch<2;++ch)for(int i=0;i<64;++i)require(signal.getSample(ch,i)==.25f,"unlicensed project restore enables processing");
+        require(egonerve::License::directory().createDirectory(),"cannot create licence cache directory");
+        require(original.entries[0].file.replaceWithText(document),"cannot stage signed licence cache");
+        auto waitAllowed=[&](bool expected){
+            const auto deadline=juce::Time::getMillisecondCounterHiRes()+4000;
+            while(processor->license.allowed()!=expected&&juce::Time::getMillisecondCounterHiRes()<deadline)juce::Thread::sleep(20);
+            require(processor->license.allowed()==expected,"licence worker did not observe cache transition within four seconds");
+        };
+        const float attenuated=float(.25*std::pow(10.0,-24.0/20));
+        float previous=.25f;
+        auto transition=[&](float expected){
+            double maxStep=0;
+            for(int n=0;n<400;++n){
+                block();
+                for(int i=0;i<64;++i){const float value=signal.getSample(0,i);maxStep=std::max(maxStep,double(std::abs(value-previous)));previous=value;}
+                for(int i=0;i<64;++i)require(signal.getSample(0,i)==signal.getSample(1,i),"licence transition changes identical stereo channels");
+            }
+            require(maxStep<.0004,"licence transition clicks on a steady source");
+            require(std::abs(previous-expected)<1e-6f,"licence transition does not settle to its expected audio");
+            return maxStep;
+        };
+        waitAllowed(true);const auto activationStep=transition(attenuated);
+        require(original.entries[0].file.deleteFile(),"cannot remove probe licence cache");
+        waitAllowed(false);const auto removalStep=transition(.25f);
+        std::cout<<"Real signed-cache licence probe: cold dry, state isolation, smooth activation "<<activationStep<<", smooth removal "<<removalStep<<" OK\n";
+    }
+    require(original.restore(),"cannot restore original licence files after probe");
+}
+void percentageFormatting(EgoNerveProcessor& processor){
+    for(auto* id:EgoNerveProcessor::parameterIds){
+        auto* parameter=processor.state.getParameter(id);
+        auto* continuous=dynamic_cast<juce::AudioParameterFloat*>(parameter);
+        if(!continuous||continuous->range.start!=0||continuous->range.end!=1)continue;
+        const auto saved=parameter->getValue();
+        set(processor,id,.10112143f);
+        require(parameter->getText(parameter->getValue(),64)=="10%","percentage host display contains fractional digits");
+        require(std::abs(parameter->convertFrom0to1(parameter->getValueForText("10%"))-.1f)<1e-6f,"whole percentage host parsing is incorrect");
+        require(std::abs(processor.state.getRawParameterValue(id)->load()-.10112143f)<1e-7f,"percentage formatting quantizes the DSP value");
+        parameter->setValueNotifyingHost(saved);
+    }
+    std::cout<<"All continuous percentage parameters show whole numbers without quantizing DSP\n";
+}
 }
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
+    if(argc==3&&juce::String(argv[1])=="--license-probe"){
+        licenceProbe(juce::File(juce::String::fromUTF8(argv[2])));return 0;
+    }
     if(argc>=3&&juce::String(argv[1])=="--snapshot"){
         auto processor=std::make_unique<EgoNerveProcessor>();
         if(argc>=5)processor->setCurrentProgram(std::stoi(argv[4]));
@@ -143,7 +234,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         for(float value:result)require(std::isfinite(value)&&std::abs(value)<8,"rack automation is unbounded");
     }
     std::cout<<"650 randomized rack automation blocks OK\n";
-    auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);set(*processor,"life",.72f);
+    auto processor=std::make_unique<EgoNerveProcessor>();percentageFormatting(*processor);processor->setCurrentProgram(2);set(*processor,"freeze",1);set(*processor,"grain",173);set(*processor,"life",.72f);
     require(std::isinf(processor->getTailLengthSeconds()),"held spectrum must report an unlimited tail to the host");
     auto* fixedMix=processor->state.getParameter("mix");fixedMix->setValueNotifyingHost(0);
     require(fixedMix->getValue()==1&&!fixedMix->isAutomatable(),"Mix is not locked to 100%");fixedMix->setValueNotifyingHost(1);
@@ -198,5 +289,14 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     if(juce::SystemStats::getEnvironmentVariable("EGO_NERVE_OFFLINE_TEST",{})=="1"){
         const int savedTheme=nerveui::savedTheme();themed->selectTheme(2,true);require(nerveui::savedTheme()==2,"theme was not saved");nerveui::saveTheme(savedTheme);
     }
+    auto* modals=juce::ModalComponentManager::getInstance();const int modalBaseline=modals->getNumModalComponents();
+    juce::TextButton* activation=nullptr;
+    for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::TextButton*>(child))
+        if(button->getButtonText()=="ACTIVATE"||button->getButtonText()=="LICENSED")activation=button;
+    require(activation&&activation->onClick,"activation button is missing");
+    activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation did not open exactly one modal");
+    activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation opens duplicate dialogs");
+    editor.reset();require(modals->getNumModalComponents()==modalBaseline,"activation dialog survives editor destruction");
+    std::cout<<"Activation dialog has one owner and closes with its editor\n";
     std::cout<<"Processor state, host bypass, editor construction OK\n";
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}return 0;}

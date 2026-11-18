@@ -22,15 +22,17 @@ shutil.copy2(ROOT/'Assets/CREDITS.txt',package/'SOUND_CREDITS.txt')
 sources=json.loads((ROOT/'Assets/SOURCES.json').read_text())
 for source in sources:source.pop('path',None)
 (package/'SOUND_SOURCES.json').write_text(json.dumps(sources,indent=2)+'\n',encoding='utf-8')
-manifest={'product':'egonerve','version':version,'edition':'Test VST3 audio effect','files':files}
+manifest={'product':'egonerve','version':version,'edition':'Licensed VST3 audio effect','files':files}
 (package/'SHA256.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
-archive=output/('EgoNerve_'+version+'_Test.zip')
+archive=output/('EgoNerve_'+version+'.zip')
 temporary=archive.with_suffix('.partial.zip')
 with zipfile.ZipFile(temporary,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as zip:
     for file in sorted(package.rglob('*')):
         if file.is_file():zip.write(file,file.relative_to(package).as_posix())
 temporary.replace(archive)
 report={'version':version,'archive':str(archive),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
-    'vst3_sha256':files['Contents/x86_64-win/EgoNerve.vst3'],'package':str(package),'external_runtime_services':[]}
+    'vst3_sha256':files['Contents/x86_64-win/EgoNerve.vst3'],'package':str(package),'external_audio_services':[],
+    'licensing':{'activation_endpoint':'https://ego-one.ru/api/v1/plugin/activate','offline_grace_days':30,
+        'product':'egonerve','signature':'RSA2048 PKCS1-v1.5 SHA256','device_bound':True}}
 (output/('RELEASE_'+'.'.join(version.split('.')[:2])+'.json')).write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(report,indent=2))
