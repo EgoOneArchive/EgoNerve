@@ -1,0 +1,16 @@
+{
+  "scope": "Independent Noise, Scrape, Overdrive and detailed live spectrum",
+  "source_critic": "No remaining blocking findings in source review",
+  "fixed_finding": "Replaced point sampling of log-frequency centres with FFT band peaks so narrow high harmonics remain visible",
+  "root_visual_review": "1040x760 dark Scrape and 960x720 Noise rendered and inspected; all controls fit",
+  "compatibility": "Original 12 presets rendered bit-identically against installed 0.6.1; new effects default off in old state",
+  "tests": "Seven CTest checks passed; relevant processor and real VST3 host checks repeated after final UI changes; installer 4/4 passed",
+  "integration": "All seven layers together finite, exact block invariance with 127 vs48000-frame refresh; peak0.76842 at tested input",
+  "licensing": "Verifier and activation code unchanged; signed device-bound activation retained",
+  "limitations": [
+    "The spectrum is the left channel, explicitly labelled L",
+    "Noise is added after Scrape and Overdrive",
+    "Oversampling reduces but does not eliminate aliasing",
+    "Audio examples are level-matched; no claim of human listening acceptance or live FL/Windows10 acceptance"
+  ]
+}

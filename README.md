@@ -1,4 +1,4 @@
-# EgoNerve 0.6.1 — recorded-material texture effect
+# EgoNerve 0.7.0 — texture, noise and saturation
 
 Windows x64 VST3 with Nerve roughness, input-driven metallic modulation, forward grains and spectral memory. Master Mix is fixed at 100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
@@ -6,9 +6,13 @@ Metal multiplies and reshapes the incoming waveform using a spectral modulation 
 
 Life adds slowly changing, attack-reactive gestures to the roughness focus, metallic profile, grain colour and spectral smear. The lowest modulation frequency and the synced grain duration remain fixed under Life. Its random stream is separate from the existing grain sequence; Life=0 disables the movement. Metal itself intentionally changes from the0.4 body-resonator design. Old project states without Life explicitly restore it to zero. The original eight preset indices are retained, with Living Metal, Glass Thread, Nervous Pulse and Worn Signal appended.
 
-The editor uses the EgoAir/EgoGen palette and control style: left layer selection, source envelope, detail controls and 11 colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
+The editor uses the EgoAir/EgoGen palette and control style: left layer selection, live spectrum, detail controls and 11 colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
 
-Twelve programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
+Eighteen programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
+
+0.7.0 appends three independent modules. Noise has separate White/Pink switches, level, tone and input follow; at 0% Follow it is continuous, at 100% it follows the source. Scrape multiplies and folds the input into an irregular metallic rasp without playing an independent impact. Overdrive offers asymmetric saturation, tone, bias and a bass-preserving mode. Scrape and Overdrive use 4x oversampled nonlinear residuals; they reduce aliasing without claiming to eliminate it. The new chain is Scrape, Overdrive, then Noise, after the original layers. The global Keep Bass and Keep Attack protections still apply. New controls are off when restoring old projects, and the first twelve preset indices are unchanged.
+
+The editor now displays a real 4096-point Hann-window spectrum of left input/output, with 96 logarithmic peak bands from 20Hz to20kHz, dBFS grid, fills and peak decay. Analysis runs only while an editor is open; fixed atomic display bins keep GUI access separate from audio history. Band-peak aggregation prevents narrow upper harmonics from disappearing between display centres.
 
 Host bypass crossfades over 20 ms while the internal rack keeps processing. A stream that starts bypassed is immediately dry. Hold reports an infinite tail to the host, matching its indefinite spectral sustain; releasing Hold restores the finite tail.
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EgoNerve VERSION 0.6.1 LANGUAGES C CXX)
+project(EgoNerve VERSION 0.7.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -32,7 +32,7 @@ juce_add_plugin(EgoNerve
     COPY_PLUGIN_AFTER_BUILD FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES Fx Modulation Distortion)
-target_sources(EgoNerve PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/NerveCore.cpp Source/TextureRack.cpp Source/NaturalRecordings.cpp Source/Theme.cpp)
+target_sources(EgoNerve PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp Source/Theme.cpp)
 target_compile_definitions(EgoNerve PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(EgoNerve PRIVATE EgoNerveRecordings juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_cryptography juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
@@ -40,9 +40,16 @@ if(MSVC)
     target_compile_options(EgoNerve PRIVATE /utf-8)
 endif()
 
-add_library(EgoNerveRack SHARED Source/NerveCore.cpp Source/TextureRack.cpp Source/NaturalRecordings.cpp)
+add_library(EgoNerveRack SHARED Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp)
 target_link_libraries(EgoNerveRack PRIVATE EgoNerveRecordings juce::juce_dsp)
 target_compile_definitions(EgoNerveRack PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+
+juce_add_console_app(EgoNerveExtraTests PRODUCT_NAME "EgoNerve Extra Effects Tests")
+target_sources(EgoNerveExtraTests PRIVATE Test/extra_tests.cpp Source/ExtraEffects.cpp)
+target_include_directories(EgoNerveExtraTests PRIVATE Source)
+target_compile_definitions(EgoNerveExtraTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(EgoNerveExtraTests PRIVATE juce::juce_dsp)
+add_test(NAME EgoNerveExtraTests COMMAND EgoNerveExtraTests)
 
 juce_add_console_app(EgoNerveRegression PRODUCT_NAME "EgoNerve Regression")
 target_sources(EgoNerveRegression PRIVATE Test/plugin_tests.cpp)

@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -23,8 +24,11 @@ void fixedMixState(juce::ValueTree& state){
 
 const std::array<const char*,EgoNerveProcessor::parameterCount> EgoNerveProcessor::parameterIds{
     "nerve","character","focus","metal","tune","material","scatter","grain","motion",
-    "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life"};
-const std::array<EgoNerveProcessor::Preset,12> EgoNerveProcessor::presets{{
+    "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life",
+    "noiseLevel","noiseTone","noiseFollow","whiteNoise","pinkNoise","scrape","scrapeTone","scrapeMotion","scrapeOn",
+    "drive","driveTone","driveBias","driveOn","driveBass"};
+const std::array<EgoNerveProcessor::Preset,18> EgoNerveProcessor::presets=[] {
+    std::array<Preset,18> result{{
     {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,-4,1,1,0,0,0}},
     {"Broken Glass",   {.28f,.75f,.68f,.65f,680,.88f,.48f,47,.65f,.22f,1.7f,.4f,1,-5,1,1,0,0,0}},
     {"Haunted Lead",   {.2f,.55f,.5f,.15f,330,.55f,.32f,135,.5f,.58f,4.8f,.66f,1,-4,1,1,0,0,0}},
@@ -36,8 +40,24 @@ const std::array<EgoNerveProcessor::Preset,12> EgoNerveProcessor::presets{{
     {"Living Metal",   {0,.72f,.5f,.9f,440,.25f,0,90,.35f,0,1.7f,.3f,1,-3,.85f,1,0,0,0,.65f}},
     {"Glass Thread",   {.14f,.62f,.66f,.38f,870,.92f,.62f,155,.45f,.25f,2.7f,.4f,1,-6,.9f,1,0,0,0,.7f}},
     {"Nervous Pulse",  {.58f,.94f,.58f,.32f,550,.55f,.58f,74,.78f,.08f,.9f,.25f,1,-6,1,1,1,0,0,.95f}},
-    {"Worn Signal",    {.28f,.28f,.36f,.16f,330,.14f,.45f,180,.18f,.38f,2.2f,.72f,1,-5,.95f,1,0,0,0,.85f}}
-}};
+    {"Worn Signal",    {.28f,.28f,.36f,.16f,330,.14f,.45f,180,.18f,.38f,2.2f,.72f,1,-5,.95f,1,0,0,0,.85f}},
+    {"White Hiss",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-2,.3f,1,0,0,0,0}},
+    {"Dark Dust",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-2,.3f,1,0,0,0,0}},
+    {"Knife Scrape",   {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-4,.25f,1,0,0,0,0}},
+    {"Rust Bass",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-4,.4f,1,0,0,0,0}},
+    {"Broken Lead",    {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-5,.25f,1,0,0,0,0}},
+    {"Bass Overload",  {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-3,.4f,1,0,0,0,0}}
+    }};
+    const std::array<float,14> defaults{.22f,.55f,1,0,0,.55f,.6f,.5f,0,.55f,.5f,.5f,0,1};
+    for(auto& preset:result)std::copy(defaults.begin(),defaults.end(),preset.values.begin()+20);
+    auto& white=result[12].values;white[20]=.20f;white[21]=.7f;white[22]=1;white[23]=1;
+    auto& pink=result[13].values;pink[20]=.35f;pink[21]=.3f;pink[22]=1;pink[24]=1;
+    auto& knife=result[14].values;knife[25]=.85f;knife[26]=.8f;knife[27]=.9f;knife[28]=1;
+    auto& rust=result[15].values;rust[25]=.55f;rust[26]=.35f;rust[27]=.65f;rust[28]=1;rust[29]=.7f;rust[30]=.4f;rust[32]=1;
+    auto& lead=result[16].values;lead[25]=.6f;lead[26]=.8f;lead[27]=.7f;lead[28]=1;lead[29]=.65f;lead[30]=.7f;lead[31]=.7f;lead[32]=1;lead[33]=0;
+    auto& bass=result[17].values;bass[29]=.88f;bass[30]=.45f;bass[31]=.58f;bass[32]=1;
+    return result;
+}();
 
 juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     juce::AudioProcessorValueTreeState::ParameterLayout result;
@@ -69,12 +89,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"freeze",1},"Hold spectrum",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
     knob("life","Life",0,1,0);
+    knob("noiseLevel","Noise level",0,1,p[20]);knob("noiseTone","Noise tone",0,1,p[21]);knob("noiseFollow","Noise follow",0,1,p[22]);
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"whiteNoise",1},"White noise",false));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"pinkNoise",1},"Pink noise",false));
+    knob("scrape","Scrape amount",0,1,p[25]);knob("scrapeTone","Scrape tone",0,1,p[26]);knob("scrapeMotion","Scrape chaos",0,1,p[27]);
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"scrapeOn",1},"Scrape enabled",false));
+    knob("drive","Overdrive amount",0,1,p[29]);knob("driveTone","Overdrive tone",0,1,p[30]);knob("driveBias","Overdrive bias",0,1,p[31]);
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"driveOn",1},"Overdrive enabled",false));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"driveBass",1},"Overdrive bass mode",true));
     return result;
 }
 EgoNerveProcessor::EgoNerveProcessor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
     .withOutput("Output",juce::AudioChannelSet::stereo(),true)),state(*this,nullptr,"EgoNerve",layout()){
     for(std::size_t i=0;i<values.size();++i)values[i]=state.getRawParameterValue(parameterIds[i]);
     for(auto& value:activity)value=0;
+    for(auto& value:spectrumIn)value=-96;for(auto& value:spectrumOut)value=-96;
 }
 bool EgoNerveProcessor::isBusesLayoutSupported(const BusesLayout& buses) const{
     const auto out=buses.getMainOutputChannelSet();return (out==juce::AudioChannelSet::mono()||out==juce::AudioChannelSet::stereo())&&out==buses.getMainInputChannelSet();
@@ -84,6 +113,20 @@ void EgoNerveProcessor::prepareToPlay(double sampleRate,int){
     rack->setParameters(settings());rack->reset();
     hostDryMix=0;bypassInitialized=false;bypassFollow=1-std::exp(-1/(sampleRate*0.020));
     setLatencySamples(0);
+    spectrumHistoryIn={};spectrumHistoryOut={};spectrumPosition=spectrumHop=spectrumSamples=0;
+    double windowSum=0;
+    for(int i=0;i<spectrumSize;++i){spectrumWindow[std::size_t(i)]=float(.5-.5*std::cos(juce::MathConstants<double>::twoPi*i/spectrumSize));windowSum+=spectrumWindow[std::size_t(i)];}
+    spectrumScale=float(2/windowSum);
+    for(int i=0;i<spectrumBins;++i){
+        const double frequency=20*std::pow(1000.0,double(i)/(spectrumBins-1));
+        spectrumPositions[std::size_t(i)]=frequency<sampleRate*.49?frequency*spectrumSize/sampleRate:-1;
+        spectrumIn[std::size_t(i)]=-96;spectrumOut[std::size_t(i)]=-96;
+    }
+}
+double EgoNerveProcessor::getTailLengthSeconds() const{
+    if(!license.allowed())return 0;
+    const bool continuousNoise=(values[23]->load()>=.5f||values[24]->load()>=.5f)&&values[20]->load()>0&&values[22]->load()<1;
+    return values[17]->load()>=.5f||continuousNoise?std::numeric_limits<double>::infinity():12;
 }
 void EgoNerveProcessor::releaseResources(){if(rack)rack->reset();}
 void EgoNerveProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi){midi.clear();render(buffer,false);}
@@ -94,6 +137,9 @@ nerve::RackParameters EgoNerveProcessor::settings() const{
     p.scatter=values[6]->load();p.grainMs=values[7]->load();p.motion=values[8]->load();p.shadow=values[9]->load();p.decay=values[10]->load();p.smear=values[11]->load();
     p.mix=1;p.outputDb=values[13]->load();p.attack=values[14]->load();p.protect=values[15]->load();p.sync=values[16]->load()>=.5f;p.freeze=values[17]->load()>=.5f;p.bypass=values[18]->load()>=.5f;
     p.life=values[19]->load();
+    p.extra.noiseLevel=values[20]->load();p.extra.noiseTone=values[21]->load();p.extra.noiseFollow=values[22]->load();p.extra.whiteNoise=values[23]->load()>=.5f;p.extra.pinkNoise=values[24]->load()>=.5f;
+    p.extra.scrape=values[25]->load();p.extra.scrapeTone=values[26]->load();p.extra.scrapeMotion=values[27]->load();p.extra.scrapeOn=values[28]->load()>=.5f;
+    p.extra.drive=values[29]->load();p.extra.driveTone=values[30]->load();p.extra.driveBias=values[31]->load();p.extra.driveOn=values[32]->load()>=.5f;p.extra.driveBass=values[33]->load()>=.5f;
     return p;
 }
 void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass){
@@ -124,10 +170,42 @@ void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass)
                 else if(hostDryMix>0)value=float(value+hostDryMix*(scratch[2*i+ch]-value));
                 buffer.setSample(ch,offset+i,value);outPeak=std::max(outPeak,std::abs(value));
             }
+            if(analysisUsers.load(std::memory_order_relaxed)>0)analyse(scratch[2*i],buffer.getSample(0,offset+i));
         }
     }
     inputPeak.store(inPeak);outputPeak.store(outPeak);
     const auto levels=rack->activity();for(std::size_t i=0;i<levels.size();++i)activity[i].store(levels[i]);
+}
+void EgoNerveProcessor::analyse(float input,float output){
+    spectrumHistoryIn[std::size_t(spectrumPosition)]=input;spectrumHistoryOut[std::size_t(spectrumPosition)]=output;
+    spectrumPosition=(spectrumPosition+1)%spectrumSize;
+    spectrumSamples=std::min(spectrumSamples+1,spectrumSize);
+    if(++spectrumHop<spectrumSize/2||spectrumSamples<spectrumSize)return;
+    spectrumHop=0;spectrumWorkIn.fill(0);spectrumWorkOut.fill(0);
+    for(int i=0;i<spectrumSize;++i){
+        const auto index=std::size_t((spectrumPosition+i)%spectrumSize);
+        spectrumWorkIn[std::size_t(i)]=spectrumHistoryIn[index]*spectrumWindow[std::size_t(i)];
+        spectrumWorkOut[std::size_t(i)]=spectrumHistoryOut[index]*spectrumWindow[std::size_t(i)];
+    }
+    spectrumFft.performFrequencyOnlyForwardTransform(spectrumWorkIn.data());
+    spectrumFft.performFrequencyOnlyForwardTransform(spectrumWorkOut.data());
+    for(int i=0;i<spectrumBins;++i){
+        const auto index=std::size_t(i);const double position=spectrumPositions[index];
+        auto db=[&](const auto& data){
+            if(position<0)return -96.f;
+            const int lo=juce::jlimit(0,spectrumSize/2-1,int(position));const float frac=float(position-lo);
+            float magnitude=data[std::size_t(lo)]*(1-frac)+data[std::size_t(lo+1)]*frac;
+            // A log display bin covers a band, not just its centre. Otherwise
+            // narrow upper harmonics fall between display points and disappear.
+            constexpr double halfWidth=1.03702388185; // 1000^(1/(2*95))
+            const int begin=juce::jlimit(1,spectrumSize/2,int(std::ceil(position/halfWidth)));
+            const int end=juce::jlimit(0,spectrumSize/2,int(std::floor(position*halfWidth)));
+            for(int bin=begin;bin<=end;++bin)magnitude=std::max(magnitude,data[std::size_t(bin)]);
+            magnitude*=spectrumScale;
+            return juce::jlimit(-96.f,12.f,juce::Decibels::gainToDecibels(magnitude,-96.f));
+        };
+        spectrumIn[index].store(db(spectrumWorkIn),std::memory_order_relaxed);spectrumOut[index].store(db(spectrumWorkOut),std::memory_order_relaxed);
+    }
 }
 void EgoNerveProcessor::setCurrentProgram(int index){
     if(index<0||index>=getNumPrograms())return;
@@ -144,8 +222,10 @@ void EgoNerveProcessor::getStateInformation(juce::MemoryBlock& destination){
 void EgoNerveProcessor::setStateInformation(const void* data,int size){
     if(auto xml=getXmlFromBinary(data,size))if(xml->hasTagName(state.state.getType())){
         auto snapshot=juce::ValueTree::fromXml(*xml);fixedMixState(snapshot);
-        if(!snapshot.getChildWithProperty("id","life").isValid()){
-            juce::ValueTree life("PARAM");life.setProperty("id","life",nullptr);life.setProperty("value",0.f,nullptr);snapshot.addChild(life,-1,nullptr);
+        // Old projects must not inherit newly enabled modules from the current preset.
+        for(int i=19;i<parameterCount;++i)if(!snapshot.getChildWithProperty("id",parameterIds[std::size_t(i)]).isValid()){
+            juce::ValueTree parameter("PARAM");parameter.setProperty("id",parameterIds[std::size_t(i)],nullptr);
+            parameter.setProperty("value",presets[0].values[std::size_t(i)],nullptr);snapshot.addChild(parameter,-1,nullptr);
         }
         currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));state.replaceState(snapshot);
     }

@@ -35,7 +35,7 @@ double TextureRack::MetalCarrier::tick(double smoothing){
     return value*weight;
 }
 
-TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),recordings(natural::library()){
+TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),extraEffects(sampleRate),recordings(natural::library()){
     // Forward grains only. At 40 BPM, octave-up playback needs 1.5 s history.
     delay.resize(std::size_t(rate*2.2)+8);
     smooth=1-std::exp(-1/(rate*0.020));
@@ -49,6 +49,7 @@ TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleR
 void TextureRack::reset(){
     current=target;current.mix=target.bypass?0.f:1.f;current.outputDb=target.bypass?0.f:target.outputDb;
     nerveEngine.setParameters({target.nerve,target.character,target.focus,0});nerveEngine.reset();
+    extraEffects.setParameters(target.extra);extraEffects.reset();
     for(auto& f:preHighpass)f.clear();for(auto& f:postHighpass)f.clear();metalOversampling.reset();
     metalCarriers={};
     for(std::size_t i=0;i<metalCarriers.size();++i){const double initialPhase=(i+1)*2.399963229728653;metalCarriers[i].cosine=std::cos(initialPhase);metalCarriers[i].sine=std::sin(initialPhase);}
@@ -66,6 +67,8 @@ void TextureRack::setParameters(RackParameters p,double tempo){
     p.shadow=unit(p.shadow);p.decay=bounded(p.decay,0.25f,8,2);p.smear=unit(p.smear);
     p.mix=1;p.outputDb=bounded(p.outputDb,-24,6);p.attack=unit(p.attack);p.protect=unit(p.protect);
     p.life=unit(p.life);
+    p.extra.protect=p.protect;
+    extraEffects.setParameters(p.extra);
     target=p;bpm=std::isfinite(tempo)?std::clamp(tempo,40.0,300.0):132;
 }
 void TextureRack::newLifeGesture(){
@@ -252,6 +255,7 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         nerveEngine.setParameters({target.nerve,character,focus,0});
         if(current.nerve>1e-7||target.nerve>1e-7)nerveEngine.process(dry.data(),nerveOutput.data(),1);
         const auto metal=metalTick(filtered),scatter=scatterTick(filtered),shadow=shadowTick(filtered);
+        std::array<float,2> shaped{};
         for(int channel=0;channel<2;++channel){
             const std::array<float,4> layer{nerveOutput[channel]-dry[channel],current.metal*(metal[channel]-filtered[channel]),
                 current.scatter*scatter[channel],current.shadow*shadow[channel]*0.65f};
@@ -259,12 +263,23 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
             float safe=wet[channel];for(auto& filter:postHighpass)safe=filter.tick(safe,channel);
             wet[channel]+=current.protect*(safe-wet[channel]);
             const double guarded=wet[channel]*(1-current.attack*(1-attackGate));
-            const double gain=std::pow(10.0,current.outputDb/20.0);
-            output[2*n+channel]=float((dry[channel]+current.mix*guarded)*gain);
+            shaped[channel]=float(dry[channel]+current.mix*guarded);
+        }
+        const auto transformed=extraEffects.process(shaped,dry);
+        const double extraAmount=current.mix*(1-current.attack*(1-attackGate));
+        const double gain=std::pow(10.0,current.outputDb/20.0);
+        for(int channel=0;channel<2;++channel){
+            // Preserve the old calculation/rounding when every new module is off.
+            const double guarded=wet[channel]*(1-current.attack*(1-attackGate));
+            const double original=dry[channel]+current.mix*guarded;
+            const double delta=double(transformed[channel])-shaped[channel];
+            output[2*n+channel]=float((original+extraAmount*delta)*gain);
         }
         ++totalSamples;
     }
-    for(std::size_t i=0;i<lastActivity.size();++i)lastActivity[i]=frames?float(std::sqrt(activitySum[i]/(frames*2))):0;
+    for(std::size_t i=0;i<activitySum.size();++i)lastActivity[i]=frames?float(std::sqrt(activitySum[i]/(frames*2))):0;
+    const auto extraActivity=extraEffects.activity();
+    for(std::size_t i=0;i<extraActivity.size();++i)lastActivity[4+i]=extraActivity[i]*current.mix;
 }
 }
 
@@ -272,11 +287,16 @@ void* nerve_rack_create(double rate){try{return new nerve::TextureRack(rate);}ca
 void nerve_rack_destroy(void* rack){delete static_cast<nerve::TextureRack*>(rack);}
 void nerve_rack_reset(void* rack){if(rack)static_cast<nerve::TextureRack*>(rack)->reset();}
 void nerve_rack_set(void* rack,const float* v,int count,double bpm){
-    if(!rack||!v||(count!=19&&count!=20))return;
+    if(!rack||!v||(count!=19&&count!=20&&count!=34))return;
     nerve::RackParameters p;p.nerve=v[0];p.character=v[1];p.focus=v[2];p.metal=v[3];p.tune=v[4];p.material=v[5];
     p.scatter=v[6];p.grainMs=v[7];p.motion=v[8];p.shadow=v[9];p.decay=v[10];p.smear=v[11];p.mix=v[12];p.outputDb=v[13];
     p.attack=v[14];p.protect=v[15];p.sync=v[16]>=0.5f;p.freeze=v[17]>=0.5f;p.bypass=v[18]>=0.5f;
-    if(count==20)p.life=v[19];
+    if(count>=20)p.life=v[19];
+    if(count==34){
+        p.extra.noiseLevel=v[20];p.extra.noiseTone=v[21];p.extra.noiseFollow=v[22];p.extra.whiteNoise=v[23]>=.5f;p.extra.pinkNoise=v[24]>=.5f;
+        p.extra.scrape=v[25];p.extra.scrapeTone=v[26];p.extra.scrapeMotion=v[27];p.extra.scrapeOn=v[28]>=.5f;
+        p.extra.drive=v[29];p.extra.driveTone=v[30];p.extra.driveBias=v[31];p.extra.driveOn=v[32]>=.5f;p.extra.driveBass=v[33]>=.5f;
+    }
     static_cast<nerve::TextureRack*>(rack)->setParameters(p,bpm);
 }
 void nerve_rack_process(void* rack,const float* input,float* output,int frames){if(rack&&input&&output&&frames>0)static_cast<nerve::TextureRack*>(rack)->process(input,output,std::size_t(frames));}

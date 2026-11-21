@@ -1,6 +1,7 @@
 #pragma once
 #include "NerveCore.h"
 #include "NaturalRecordings.h"
+#include "ExtraEffects.h"
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <cstdint>
@@ -16,6 +17,7 @@ struct RackParameters {
     float mix=1,outputDb=0,attack=1,protect=1;
     bool sync=false,freeze=false,bypass=false;
     float life=0;
+    ExtraParameters extra;
 };
 
 class TextureRack {
@@ -24,7 +26,7 @@ public:
     void reset();
     void setParameters(RackParameters,double bpm=132);
     void process(const float* input,float* output,std::size_t frames);
-    std::array<float,4> activity() const {return lastActivity;}
+    std::array<float,7> activity() const {return lastActivity;}
 private:
     struct Filter {
         double b0=1,b1=0,b2=0,a1=0,a2=0;
@@ -49,6 +51,7 @@ private:
     double random();
     double rate=48000,bpm=132,smooth=0;
     Engine nerveEngine;
+    ExtraEffects extraEffects;
     const natural::Library& recordings;
     RackParameters target,current;
     std::array<Filter,4> preHighpass,postHighpass;
@@ -77,15 +80,17 @@ private:
     int historyPosition=0,overlapPosition=0,hop=0;
     bool spectralValid=false;
     std::size_t spectralSamples=0;
-    std::array<float,4> lastActivity{};
+    std::array<float,7> lastActivity{};
 };
 }
 
 NERVE_EXPORT void* nerve_rack_create(double sampleRate);
 NERVE_EXPORT void nerve_rack_destroy(void* rack);
 NERVE_EXPORT void nerve_rack_reset(void* rack);
-// 19 legacy values, optionally followed by Life (20 values total):
+// 19/20 legacy values, or 34 values including the independent effects:
 // nerve,character,focus,metal,tune,material,scatter,grainMs,motion,
 // shadow,decay,smear,mix,outputDb,attack,protect,sync,freeze,bypass,life.
+// noiseLevel,noiseTone,noiseFollow,whiteNoise,pinkNoise,scrape,scrapeTone,
+// scrapeMotion,scrapeOn,drive,driveTone,driveBias,driveOn,driveBass.
 NERVE_EXPORT void nerve_rack_set(void* rack,const float* values,int count,double bpm);
 NERVE_EXPORT void nerve_rack_process(void* rack,const float* input,float* output,int frames);

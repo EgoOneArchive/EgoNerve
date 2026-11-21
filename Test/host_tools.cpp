@@ -35,7 +35,7 @@ void runRender(juce::AudioPluginInstance& plugin,const juce::File& input,const j
     write(output,audio,rate);std::cout<<"Rendered VST3 program "<<program<<", "<<frames<<" frames\n";
 }
 void verify(juce::AudioPluginInstance& plugin){
-    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==12,"Factory programs missing");
+    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==18,"Factory programs missing");
     require(plugin.getTotalNumInputChannels()==2&&plugin.getTotalNumOutputChannels()==2,"Stereo bus mismatch");
     for(int program=0;program<plugin.getNumPrograms();++program){
         plugin.setCurrentProgram(program);plugin.prepareToPlay(48000,256);

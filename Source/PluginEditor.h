@@ -35,7 +35,7 @@ private:
         Layer(EgoNerveProcessor&,NerveLook&,int);
         void paintButton(juce::Graphics&,bool,bool) override;
         void resized() override;
-        NerveLook& look;int index;float activity=0;
+        NerveLook& look;int index;float activity=0;bool active=true;
         juce::Slider amount;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
@@ -50,13 +50,15 @@ private:
     juce::TextButton previous{"<"},next{">"};
     juce::TextButton activation{"ACTIVATE"};
     juce::ToggleButton sync{"SYNC"},hold{"HOLD"},bass{"KEEP BASS"},bypass{"BYPASS"};
+    juce::ToggleButton whiteNoise{"WHITE"},pinkNoise{"PINK"},scrapeOn{"ENABLE"},driveOn{"ENABLE"},driveBass{"BASS MODE"};
     juce::Slider life;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lifeAttachment;
-    std::array<std::unique_ptr<Knob>,15> knobs;
-    std::array<std::unique_ptr<Layer>,4> layers;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>,4> buttons;
+    std::array<std::unique_ptr<Knob>,34> knobs;
+    std::array<std::unique_ptr<Layer>,7> layers;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>,9> buttons;
     juce::TooltipWindow tooltip{this,500};
     juce::Rectangle<int> sourceArea,controlArea,globalArea,titleArea;
+    std::array<float,EgoNerveProcessor::spectrumBins> displaySpectrumIn{},displaySpectrumOut{},spectrumPeak{};
     float inMeter=0,outMeter=0,pulse=0;
     int theme=0,selected=0,lastPreset=-1;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EgoNerveEditor)

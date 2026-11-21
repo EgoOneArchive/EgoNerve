@@ -1,5 +1,5 @@
 """Verify the normal authenticated download without printing credentials."""
-import base64,hashlib,io,json,os,urllib.request,urllib.error,zipfile
+import base64,hashlib,io,json,os,re,urllib.request,urllib.error,zipfile
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher,algorithms,modes
 from cryptography.hazmat.primitives.padding import PKCS7
@@ -7,7 +7,9 @@ from release_remote import connect,command
 
 root=Path(__file__).resolve().parents[1]
 music=Path.home()/'Music/EgoNerve'
-metadata=json.loads((music/'RELEASE_0.6.json').read_text())
+version=re.search(r'project\(EgoNerve VERSION ([\d.]+)',(root/'CMakeLists.txt').read_text()).group(1)
+metadata=json.loads((music/('RELEASE_'+'.'.join(version.split('.')[:2])+'.json')).read_text())
+assert metadata['version']==version
 key=(Path(os.environ['APPDATA'])/'EgoGen/activation.txt').read_text(encoding='utf-8-sig').strip()
 c=connect()
 try:

@@ -122,9 +122,20 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
         if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
         if(argc>=6){
-            const std::array<const char*,4> layerNames{"NERVE","METAL","SCATTER","MEMORY"};const int layer=juce::jlimit(0,3,std::stoi(argv[5]));
+            const std::array<const char*,7> layerNames{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE"};const int layer=juce::jlimit(0,6,std::stoi(argv[5]));
             for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))if(button->getButtonText()==layerNames[std::size_t(layer)]&&button->onClick)button->onClick();
         }
+        if(argc>=8)editor->setSize(std::stoi(argv[6]),std::stoi(argv[7]));
+        // The preview graph is fed by the actual processor, never drawn from invented data.
+        processor->prepareToPlay(48000,256);juce::AudioBuffer<float> previewAudio(2,256);juce::MidiBuffer previewMidi;
+        for(int block=0;block<100;++block){
+            for(int i=0;i<256;++i){const double t=double(block*256+i)/48000;
+                const float sample=float(.12*std::sin(juce::MathConstants<double>::twoPi*60*t)+.08*std::sin(juce::MathConstants<double>::twoPi*660*t)+.025*std::sin(juce::MathConstants<double>::twoPi*2200*t));
+                for(int ch=0;ch<2;++ch)previewAudio.setSample(ch,i,sample);
+            }
+            processor->processBlock(previewAudio,previewMidi);
+        }
+        for(int tick=0;tick<4;++tick){juce::Thread::sleep(35);juce::Timer::callPendingTimersSynchronously();}
         auto image=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
         juce::File target(juce::String::fromUTF8(argv[2]));target.deleteFile();auto stream=target.createOutputStream();
         require(stream!=nullptr&&juce::PNGImageFormat().writeImageToStream(image,*stream),"Editor PNG failed");
@@ -258,6 +269,14 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     restored->setStateInformation(legacyData.getData(),int(legacyData.getSize()));
     require(restored->state.getRawParameterValue("life")->load()==0,"old project inherits a previously enabled Life amount");
     require(restored->state.getRawParameterValue("grain")->load()==173&&restored->getCurrentProgram()==2,"Life migration changes legacy settings");
+    auto oldState=processor->state.copyState();
+    for(int i=19;i<EgoNerveProcessor::parameterCount;++i)oldState.removeChild(oldState.getChildWithProperty("id",EgoNerveProcessor::parameterIds[std::size_t(i)]),nullptr);
+    auto oldXml=oldState.createXml();juce::MemoryBlock oldData;juce::AudioProcessor::copyXmlToBinary(*oldXml,oldData);
+    restored->setCurrentProgram(16);restored->setStateInformation(oldData.getData(),int(oldData.getSize()));
+    for(auto* id:{"whiteNoise","pinkNoise","scrapeOn","driveOn"})require(restored->state.getRawParameterValue(id)->load()==0,"old state inherits a new enabled effect");
+    require(restored->state.getRawParameterValue("noiseLevel")->load()==.22f&&restored->state.getRawParameterValue("noiseFollow")->load()==1,"old state migration loses usable noise defaults");
+    set(*restored,"whiteNoise",1);set(*restored,"noiseFollow",0);require(std::isinf(restored->getTailLengthSeconds()),"continuous noise tail is truncated by host");
+    set(*restored,"whiteNoise",0);set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"noise off does not restore finite tail");
     processor->prepareToPlay(48000,512);juce::AudioBuffer<float> audio(2,4096);audio.clear();audio.setSample(0,64,.4f);audio.setSample(1,64,.4f);auto dry=audio;juce::MidiBuffer midi;
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");
     for(double rate:{32000.0,48000.0,96000.0}){
@@ -291,6 +310,16 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     }
     std::cout<<"Host bypass transitions smooth in both directions at 32/48/96 kHz\n";
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());
+    require(processor->analysisUsers.load()==1,"editor did not start its spectrum analyser");
+    processor->setCurrentProgram(7);
+    for(int spectrumBlock=0;spectrumBlock<32;++spectrumBlock){
+        for(int i=0;i<audio.getNumSamples();++i)for(int ch=0;ch<2;++ch)audio.setSample(ch,i,float(.16*std::sin(juce::MathConstants<double>::twoPi*1000*(spectrumBlock*audio.getNumSamples()+i)/48000.0)));
+        processor->processBlock(audio,midi);
+    }
+    float spectrumMaximum=-96;int maximumBin=0;
+    for(int i=0;i<EgoNerveProcessor::spectrumBins;++i){const auto value=processor->spectrumIn[std::size_t(i)].load();require(std::isfinite(value)&&value>=-96&&value<=12,"invalid spectrum bin");if(value>spectrumMaximum){spectrumMaximum=value;maximumBin=i;}}
+    const double measuredHz=20*std::pow(1000.0,double(maximumBin)/(EgoNerveProcessor::spectrumBins-1));
+    require(spectrumMaximum> -30&&measuredHz>900&&measuredHz<1100,"spectrum does not reflect the actual 1kHz input");
     require(editor&&editor->getWidth()>=960&&editor->getHeight()>=680,"editor initial size invalid");
     auto* themed=dynamic_cast<EgoNerveEditor*>(editor.get());require(themed!=nullptr,"custom theme editor missing");
     juce::MemoryBlock beforeTheme,afterTheme;processor->getStateInformation(beforeTheme);
@@ -306,7 +335,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     require(activation&&activation->onClick,"activation button is missing");
     activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation did not open exactly one modal");
     activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation opens duplicate dialogs");
-    editor.reset();require(modals->getNumModalComponents()==modalBaseline,"activation dialog survives editor destruction");
+    editor.reset();require(processor->analysisUsers.load()==0,"spectrum analyser runs without an editor");require(modals->getNumModalComponents()==modalBaseline,"activation dialog survives editor destruction");
     std::cout<<"Activation dialog has one owner and closes with its editor\n";
     std::cout<<"Processor state, host bypass, editor construction OK\n";
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}return 0;}
