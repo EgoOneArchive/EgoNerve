@@ -227,6 +227,15 @@ void layerPowerStateChecks(){
         require(restored->state.getRawParameterValue(amountIds[i])->load()==.71f,"power state restore changes an effect amount");
     }
     require(restored->state.getRawParameterValue("noiseOn")->load()==0&&restored->state.getRawParameterValue("pinkNoise")->load()==1,"muting Noise loses its selected noise colour");
+    require(restored->state.getRawParameterValue("noisePitch")->load()==1,"new project loses the enabled Noise Pitch setting");
+    auto prePitch=source->state.copyState();
+    prePitch.removeChild(prePitch.getChildWithProperty("id","noisePitch"),nullptr);
+    auto prePitchXml=prePitch.createXml();
+    juce::MemoryBlock prePitchState;
+    juce::AudioProcessor::copyXmlToBinary(*prePitchXml,prePitchState);
+    restored->setStateInformation(prePitchState.getData(),int(prePitchState.getSize()));
+    require(restored->state.getRawParameterValue("noisePitch")->load()==0,"0.7.2 project no longer preserves broadband noise");
+    require(restored->state.getRawParameterValue("noiseOn")->load()==0&&restored->state.getRawParameterValue("pinkNoise")->load()==1,"0.7.2 migration changes Noise power or colour");
     auto old=source->state.copyState();
     for(int i=34;i<EgoNerveProcessor::parameterCount;++i)old.removeChild(old.getChildWithProperty("id",EgoNerveProcessor::parameterIds[std::size_t(i)]),nullptr);
     auto xml=old.createXml();juce::MemoryBlock legacy;juce::AudioProcessor::copyXmlToBinary(*xml,legacy);

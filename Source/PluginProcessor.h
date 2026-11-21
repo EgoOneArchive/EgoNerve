@@ -6,7 +6,7 @@
 
 class EgoNerveProcessor final:public juce::AudioProcessor {
 public:
-    static constexpr int parameterCount=39;
+    static constexpr int parameterCount=40;
     struct Preset {const char* name;std::array<float,parameterCount> values;};
     static const std::array<const char*,parameterCount> parameterIds;
     static const std::array<Preset,18> presets;
@@ -37,6 +37,7 @@ public:
     juce::AudioProcessorValueTreeState state;
     egonerve::License license;
     std::atomic<float> inputPeak{0},outputPeak{0};
+    std::atomic<float> detectedNoisePitch{0};
     std::array<std::atomic<float>,7> activity;
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();

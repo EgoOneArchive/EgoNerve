@@ -6,6 +6,7 @@
 namespace nerve {
 namespace {
 constexpr double pi=3.14159265358979323846;
+double supportedRate(double rate){return std::isfinite(rate)&&rate>=8000&&rate<=384000?rate:48000;}
 float unit(float v,float fallback){return std::isfinite(v)?std::clamp(v,0.f,1.f):fallback;}
 double finiteSample(float v){return std::isfinite(v)?double(v):0.0;}
 double lerp(double a,double b,double fraction){return a+fraction*(b-a);}
@@ -30,6 +31,13 @@ void ExtraEffects::Biquad::highpass(double sampleRate,double frequency){
     b0=(1+cosine)/(2*a0);b1=-(1+cosine)/a0;b2=b0;
     a1=-2*cosine/a0;a2=(1-alpha)/a0;
 }
+void ExtraEffects::Biquad::lowpass(double sampleRate,double frequency,double q){
+    const double angle=2*pi*frequency/sampleRate;
+    const double cosine=std::cos(angle),alpha=std::sin(angle)/(2*q);
+    const double a0=1+alpha;
+    b0=(1-cosine)/(2*a0);b1=2*b0;b2=b0;
+    a1=-2*cosine/a0;a2=(1-alpha)/a0;
+}
 double ExtraEffects::OnePole::tick(double input,int channel){
     auto& state=memory[std::size_t(channel)];state+=coefficient*(input-state);
     if(std::abs(state)<1e-25)state=0;
@@ -45,14 +53,223 @@ double ExtraEffects::DCBlock::tick(double input,int channel){
     previousInput[ch]=input;previousOutput[ch]=output;return output;
 }
 
-ExtraEffects::ExtraEffects(double sampleRate){
-    rate=std::isfinite(sampleRate)&&sampleRate>=8000&&sampleRate<=384000?sampleRate:48000;
+ExtraEffects::PitchTracker::PitchTracker(double sampleRate,Band pitchBand):band(pitchBand){
+    double windowSeconds=.022,hopSeconds=.008;
+    if(band==Band::sub){
+        stride=std::max(1,int(std::round(sampleRate/1600)));
+        minimumHz=8;maximumHz=44;
+        windowSeconds=.070;hopSeconds=.016;
+    }else if(band==Band::high){
+        // Preserve enough samples per cycle to reach MIDI 127 at normal DAW rates.
+        stride=std::max(1,int(sampleRate/40000));
+        minimumHz=1900;maximumHz=12650;
+        windowSeconds=.008;hopSeconds=.009;
+    }else{
+        stride=std::max(1,int(std::round(sampleRate/12000)));
+        minimumHz=28;maximumHz=2400;
+    }
+    analysisRate=sampleRate/stride;
+    window=int(std::round(analysisRate*windowSeconds));
+    hop=int(std::round(analysisRate*hopSeconds));
+    longestLag=int(std::ceil(analysisRate/minimumHz));
+    maximumHz=std::min(maximumHz,analysisRate*.44);
+    if(band==Band::high){
+        filterCount=stride>1?3:0;
+        const double cutoff=std::min(15000.0,analysisRate*.38);
+        antiAlias[0].lowpass(sampleRate,cutoff,.5176381);
+        antiAlias[1].lowpass(sampleRate,cutoff,.7071068);
+        antiAlias[2].lowpass(sampleRate,cutoff,1.9318517);
+    }else{
+        const double cutoff=std::min(band==Band::sub?240.0:3200.0,analysisRate*.37);
+        antiAlias[0].lowpass(sampleRate,cutoff,.5411961);
+        antiAlias[1].lowpass(sampleRate,cutoff,1.306563);
+    }
+}
+
+void ExtraEffects::PitchTracker::reset(){
+    // Old history is excluded by filled and overwritten on the next note.
+    for(auto& filter:antiAlias)filter.clear();
+    phase=position=filled=elapsed=missedFrames=0;
+    frequency=singleToneHz=pending=accumulatedPower=0;
+}
+
+void ExtraEffects::PitchTracker::push(std::array<float,2> input){
+    const bool store=++phase==stride;
+    for(int channel=0;channel<2;++channel){
+        double sample=std::clamp(finiteSample(input[std::size_t(channel)]),-16.0,16.0);
+        accumulatedPower+=sample*sample;
+        for(int i=0;i<filterCount;++i)sample=antiAlias[std::size_t(i)].tick(sample,channel);
+        if(store){
+            auto& buffer=history[std::size_t(channel)];
+            buffer[std::size_t(position)]=buffer[std::size_t(position+historySize)]=float(sample);
+        }
+    }
+    if(!store)return;
+    phase=0;
+    inputPower[std::size_t(position)]=inputPower[std::size_t(position+historySize)]=float(accumulatedPower/stride);
+    accumulatedPower=0;
+    position=(position+1)%historySize;
+    filled=std::min(filled+1,historySize);
+    if(++elapsed<hop)return;
+    elapsed=0;
+
+    const double candidate=estimate(singleToneHz);
+    if(candidate>0 && frequency>0 && std::abs(candidate-frequency)<.025*frequency){
+        frequency=lerp(frequency,candidate,.45);
+        pending=0;
+        missedFrames=0;
+    }else if(candidate>0 && pending>0 && std::abs(candidate-pending)<.05*pending){
+        frequency=candidate;
+        pending=0;
+        missedFrames=0;
+    }else{
+        pending=candidate;
+        // Drop a stale note even when every frame suggests a different pitch.
+        if(frequency>0 && ++missedFrames>=(candidate==0?2:3))frequency=0;
+    }
+}
+
+double ExtraEffects::PitchTracker::estimate(double& directPitch) const{
+    directPitch=0;
+    const int lastLag=std::min(longestLag+1,filled-window-2);
+    if(lastLag<=2)return 0;
+    const int start=historySize+position-window;
+    const float* left=history[0].data()+start;
+    const float* right=history[1].data()+start;
+    double sumLeft=0,sumRight=0,power=0,rawPower=0;
+    for(int i=0;i<window;++i){
+        sumLeft+=left[i];sumRight+=right[i];power+=left[i]*left[i]+right[i]*right[i];
+        rawPower+=inputPower[std::size_t(start+i)];
+    }
+    const double acPower=power-(sumLeft*sumLeft+sumRight*sumRight)/window;
+    // Reject near-DC and residual aliases when nearly all power was removed
+    // before downsampling. A quiet but genuinely periodic bass still passes.
+    if(acPower<std::max(window*1e-10,rawPower*.0025))return 0;
+
+    if(band==Band::high){
+        // A single bright partial can have fewer than four samples per
+        // cycle. Its second-order recurrence estimates the shortest period
+        // directly, including out-of-range tones that must not fold down.
+        double centerPower=0,neighborPower=0,dot=0;
+        for(int channel=0;channel<2;++channel){
+            const double mean=(channel==0?sumLeft:sumRight)/window;
+            const float* signal=channel==0?left:right;
+            for(int i=1;i<window-1;++i){
+                const double center=signal[i]-mean;
+                const double neighbors=signal[i-1]+signal[i+1]-2*mean;
+                centerPower+=center*center;
+                neighborPower+=neighbors*neighbors;
+                dot+=center*neighbors;
+            }
+        }
+        if(centerPower>1e-12 && neighborPower-dot*dot/centerPower<.005*centerPower){
+            const double frequency=analysisRate*std::acos(std::clamp(dot/(2*centerPower),-1.0,1.0))/(2*pi);
+            directPitch=frequency;
+            return frequency>=minimumHz&&frequency<=maximumHz?frequency:0;
+        }
+    }
+
+    // YIN's cumulative mean normalized difference. Compare L and R
+    // separately so that an out-of-phase stereo source cannot cancel itself.
+    // de Cheveigne and Kawahara (2002), doi:10.1121/1.1458024.
+    std::array<float,historySize> normalized;
+    normalized[0]=1;
+    double cumulative=0;
+    for(int lag=1;lag<=lastLag;++lag){
+        double difference=0;
+        for(int i=0;i<window;++i){
+            const float dl=left[i]-left[i-lag],dr=right[i]-right[i-lag];
+            difference+=dl*dl+dr*dr;
+        }
+        cumulative+=difference;
+        normalized[std::size_t(lag)]=cumulative>1e-15?float(lag*difference/cumulative):1;
+    }
+    struct Trough {double period=0,score=1;};
+    auto trough=[&](int lag){
+        const auto index=std::size_t(lag);
+        const double before=normalized[index-1],value=normalized[index],after=normalized[index+1];
+        if(value>before||value>=after)return Trough{};
+        const double offset=.5*(before-after)/(before+after-2*value);
+        return Trough{lag+offset,std::max(0.0,value-.25*(before-after)*offset)};
+    };
+    auto fractionalError=[&](double period){
+        const int lag=int(period);
+        const float t=float(period-lag);
+        // Four-point interpolation of the delayed waveform scores a
+        // fractional cycle fairly against an almost integer multiple.
+        const float w0=-t*(t-1)*(t-2)/6;
+        const float w1=(t+1)*(t-1)*(t-2)/2;
+        const float w2=-(t+1)*t*(t-2)/2;
+        const float w3=(t+1)*t*(t-1)/6;
+        double error=0,delayedPower=0;
+        for(const auto* channel:{left,right}){
+            const auto* delayed=channel-lag;
+            for(int i=0;i<window;++i){
+                const float value=w0*delayed[i+1]+w1*delayed[i]+w2*delayed[i-1]+w3*delayed[i-2];
+                const float delta=channel[i]-value;
+                error+=delta*delta;
+                delayedPower+=value*value;
+            }
+        }
+        return error/(power+delayedPower);
+    };
+    auto refine=[&](Trough candidate){
+        Trough best{candidate.period,fractionalError(candidate.period)};
+        for(double offset:{-.4,-.2,.2,.4}){
+            const double trial=std::clamp(candidate.period+offset,1.5,double(lastLag));
+            const double score=fractionalError(trial);
+            if(score<best.score)best={trial,score};
+        }
+        const double before=fractionalError(std::max(1.5,best.period-.12));
+        const double after=fractionalError(std::min(double(lastLag),best.period+.12));
+        const double curvature=before+after-2*best.score;
+        if(curvature>1e-12){
+            const double correction=.12*std::clamp(.5*(before-after)/curvature,-1.0,1.0);
+            const double trial=std::clamp(best.period+correction,1.5,double(lastLag));
+            const double score=fractionalError(trial);
+            if(score<best.score)best={trial,score};
+        }
+        return best;
+    };
+
+    Trough chosen;
+    for(int lag=2;lag<lastLag;++lag){
+        auto candidate=trough(lag);
+        if(candidate.period>0&&candidate.period<24&&candidate.score<.35)candidate=refine(candidate);
+        if(candidate.score<.16){
+            chosen=candidate;
+            break;
+        }
+    }
+    if(chosen.period==0)return 0;
+    // A dominant overtone may give an early dip. Prefer a multiple of its
+    // period only when it explains substantially more of the waveform.
+    const auto first=chosen;
+    for(int multiple=2;multiple<=4 && chosen.score>.018;++multiple){
+        const double expected=first.period*multiple;
+        const int begin=std::max(2,int(std::floor(expected*.95)));
+        const int end=std::min(lastLag-1,int(std::ceil(expected*1.05)));
+        for(int lag=begin;lag<=end;++lag){
+            auto candidate=trough(lag);
+            if(first.period<24&&candidate.period>0&&candidate.score<.35)candidate=refine(candidate);
+            if(candidate.score<chosen.score*.42&&candidate.score+.018<chosen.score)chosen=candidate;
+        }
+    }
+    const double detected=analysisRate/chosen.period;
+    return detected>=minimumHz&&detected<=maximumHz?detected:0;
+}
+
+ExtraEffects::ExtraEffects(double sampleRate):rate(supportedRate(sampleRate)),
+    subPitch(rate,PitchTracker::Band::sub),midPitch(rate,PitchTracker::Band::mid),highPitch(rate,PitchTracker::Band::high){
     parameterFollow=1-std::exp(-1/(rate*.020));
     envelopeAttack=1-std::exp(-1/(rate*.002));
     envelopeRelease=1-std::exp(-1/(rate*.070));
     noiseGateAttack=1-std::exp(-1/(rate*.001));
     noiseGateRelease=1-std::exp(-1/(rate*.004));
     noiseGateHoldSamples=std::max(1,int(std::round(rate*.004)));
+    pitchHoldSamples=std::max(1,int(std::round(rate*.022)));
+    pitchMixStep=1-std::exp(-1/(rate*.005));
+    pitchFrequencyStep=1-std::exp(-16/(rate*.004));
     activityFollow=1-std::exp(-1/(rate*.045));
     motionFollow=1-std::exp(-1/(rate*.0009));
     scrapeDC.pole=driveDC.pole=std::exp(-2*pi*8/rate);
@@ -89,6 +306,9 @@ void ExtraEffects::reset(){
     noiseRng=0x57484954;scrapeRng=0x53435250;samples=0;
     detectorPower=motion=motionTarget=0;motionCountdown=0;
     noiseGate=0;noiseGateHold=0;
+    subPitch.reset();midPitch.reset();highPitch.reset();
+    trackingPitch=false;pitchHold=0;detectedPitch=0;
+    pitchMix=pitchLogFrequency=resonatorI1=resonatorI2=0;
     pinkMemory={};activityPower={};
     for(auto& filter:scrapeInputHighpass)filter.clear();
     for(auto& filter:scrapeResidualHighpass)filter.clear();
@@ -137,6 +357,79 @@ double ExtraEffects::whiteAndPink(double& pink){
     }
     pink*=pinkNormalization;return white;
 }
+
+void ExtraEffects::updateNoiseResonator(){
+    const double frequency=std::exp2(pitchLogFrequency);
+    const double angle=2*pi*frequency/rate;
+    const double q=std::clamp(frequency/6,4.0,8.0);
+    const double g=std::tan(.5*angle),damping=1/q;
+    resonatorA1=1/(1+g*(g+damping));
+    resonatorA2=g*resonatorA1;
+    resonatorA3=g*resonatorA2;
+
+    // Normalize the resonant band for its bandwidth and the White/Pink
+    // spectrum there. Otherwise high notes and low pink notes jump in level.
+    const double alpha=.5*damping*std::sin(angle);
+    double real=whiteGain,imaginary=0;
+    if(pinkGain>0){
+        const double cosAngle=std::cos(angle),sinAngle=std::sin(angle);
+        for(std::size_t i=0;i<pinkPole.size();++i){
+            const double re=1-pinkPole[i]*cosAngle,im=pinkPole[i]*sinAngle;
+            const double gain=pinkGain*pinkNormalization*pinkWeight[i]*(1-pinkPole[i])/(re*re+im*im);
+            real+=gain*re;
+            imaginary-=gain*im;
+        }
+    }
+    const double blendNorm=std::sqrt(std::max(1.0,whiteGain*whiteGain+pinkGain*pinkGain));
+    const double colourResponse=std::max(.25,std::hypot(real,imaginary)/blendNorm);
+    resonatorScale=.66*damping*std::sqrt((1+alpha)/alpha)/colourResponse;
+}
+
+double ExtraEffects::tuneNoise(double rawNoise,double broadband,std::array<float,2> detector){
+    if(noiseGateHold>0)pitchHold=pitchHoldSamples;
+    else if(pitchHold>0)--pitchHold;
+    if(target.noisePitch&&pitchHold>0&&(target.whiteNoise||target.pinkNoise)){
+        trackingPitch=true;
+        subPitch.push(detector);midPitch.push(detector);highPitch.push(detector);
+    }else if(trackingPitch){
+        trackingPitch=false;
+        subPitch.reset();midPitch.reset();highPitch.reset();
+    }
+
+    // The mid range has the best harmonic discrimination. The outer bands
+    // cover notes it cannot resolve, each with an appropriate time window.
+    double trackedHz=midPitch.frequency;
+    if(highPitch.singleToneHz>2400){
+        // A clean high tone has a direct period measurement on the original
+        // band. Reject any lower octave reported by downsampled searches.
+        const double error=std::abs(highPitch.frequency-highPitch.singleToneHz);
+        trackedHz=error<.025*highPitch.singleToneHz?highPitch.frequency:0;
+    }else if(trackedHz==0){
+        trackedHz=highPitch.frequency>0?highPitch.frequency:subPitch.frequency;
+    }
+    detectedPitch=noiseGateHold>0?trackedHz:0;
+    pitchMix+=pitchMixStep*((trackedHz>0?.86:0)-pitchMix);
+    if(pitchMix<1e-6){
+        pitchMix=pitchLogFrequency=resonatorI1=resonatorI2=0;
+        return broadband;
+    }
+    if(pitchLogFrequency==0||((samples&15)==0&&trackedHz>0)){
+        const double targetLog=std::log2(trackedHz);
+        pitchLogFrequency=pitchLogFrequency==0?targetLog:lerp(pitchLogFrequency,targetLog,pitchFrequencyStep);
+        updateNoiseResonator();
+    }
+
+    // State-variable bandpass with a smoothed centre. The resonant colour
+    // is driven by the actual random noise, never by a periodic oscillator.
+    const double relative=rawNoise-resonatorI2;
+    const double band=resonatorA1*resonatorI1+resonatorA2*relative;
+    const double low=resonatorI2+resonatorA2*resonatorI1+resonatorA3*relative;
+    resonatorI1=2*band-resonatorI1;
+    resonatorI2=2*low-resonatorI2;
+    const double pitched=std::clamp(band*resonatorScale,-2.5,2.5);
+    return lerp(broadband,pitched,pitchMix);
+}
+
 std::array<float,2> ExtraEffects::scrapeSample(std::array<float,2> input){
     std::array<float,2> source=input;
     for(int channel=0;channel<2;++channel){
@@ -251,8 +544,12 @@ std::array<float,2> ExtraEffects::process(std::array<float,2> input,std::array<f
     if(driveGain>0)input=driveSample(input);
     double drivePower=0;for(int ch=0;ch<2;++ch)drivePower+=std::pow(double(input[std::size_t(ch)])-beforeDrive[std::size_t(ch)],2)*.5;
     double pink=0;const double white=whiteAndPink(pink);
-    double noise=(whiteGain*white+pinkGain*pink)/std::sqrt(std::max(1.0,whiteGain*whiteGain+pinkGain*pinkGain));
-    noise=noiseHighpass.tick(noise,0);noise=noiseLowpass.tick(noise,0);
+    const double rawNoise=(whiteGain*white+pinkGain*pink)/std::sqrt(std::max(1.0,whiteGain*whiteGain+pinkGain*pinkGain));
+    const double broadband=noiseHighpass.tick(rawNoise,0);
+    // Keep Bass still high-passes the diffuse hiss. The controlled resonant
+    // band can follow a low note even when that protection is on.
+    // Tone shapes the broad texture without attenuating a tracked high note.
+    double noise=tuneNoise(rawNoise,noiseLowpass.tick(broadband,0),detector);
     const double envelope=std::sqrt(detectorPower);
     // Follow controls level dynamics within a note. Even at zero Follow the
     // separate input gate closes completely during pauses; no free-running bed.

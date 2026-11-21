@@ -1,4 +1,4 @@
-# EgoNerve 0.7.2 — texture, noise and saturation
+# EgoNerve 0.7.3 — texture, noise and saturation
 
 Windows x64 VST3 with Nerve roughness, input-driven metallic modulation, forward grains and spectral memory. Master Mix is fixed at 100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
@@ -11,6 +11,8 @@ The editor uses the EgoAir/EgoGen palette and control style: left layer selectio
 Eighteen programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
 
 Every left-hand layer card now has a separate automatable ON/OFF button. Power fades the layer out without changing Amount, its tone controls or noise-type choices. Noise has a master switch in addition to White/Pink. Power states are saved in the project; older projects retain their existing processing when migrated. Turning Memory off also stops its Hold from requesting an unlimited host tail.
+
+In the Noise section, PITCH tunes a band of White or Pink noise to the fundamental of the incoming audio. The live readout shows the closest FL Studio note name and the measured frequency. The spectrum marks that frequency within its display range. At standard DAW sample rates, the detector spans C0 through G10. Put EgoNerve on the individual instrument channel for best results. Deep bass needs longer to settle, and noise stays broadband when there is no clear pitch. PITCH defaults to on in new instances and factory presets. Enable it manually in projects saved before 0.7.3.
 
 0.7.0 appends three independent modules. Noise has separate White/Pink switches, level, tone and input follow. Since0.7.2 it always follows original instrument input activity and closes during pauses at every Follow value; Follow controls how closely its level tracks note dynamics. Its gate uses a4ms zero-crossing hold,1ms attack and4ms release with a-86dBFS detector floor. Spectral/grain tails cannot sustain or retrigger it. It receives audio, not Piano Roll MIDI, so an instrument's own audible release remains part of its detector. Scrape multiplies and folds the input into an irregular metallic rasp without playing an independent impact. Overdrive offers asymmetric saturation, tone, bias and a bass-preserving mode. Scrape and Overdrive use4x oversampled nonlinear residuals; they reduce aliasing without claiming to eliminate it. The new chain is Scrape, Overdrive, then Noise, after the original layers. The global Keep Bass and Keep Attack protections still apply. New controls are off when restoring old projects, and the first twelve preset indices are unchanged.
 

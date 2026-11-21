@@ -336,6 +336,42 @@ void smoothSwitchChecks(double rate) {
                 "Disabled effect does not return to the untouched source");
     }
 }
+
+void pitchRangeChecks(double rate) {
+    nerve::ExtraEffects effect(rate);
+    nerve::ExtraParameters settings;
+    settings.whiteNoise = true;
+    settings.noisePitch = true;
+    settings.noiseFollow = 0;
+    effect.setParameters(settings);
+
+    auto sound = [&](double midi, double seconds, float amplitude = .22f) {
+        const double frequency = 440 * std::exp2((midi - 69) / 12);
+        for (const auto frame : tone(rate, frequency, seconds, amplitude))
+            effect.process(frame, frame);
+        const double actual = effect.noisePitchHz();
+        const double cents = actual > 0 ? std::abs(1200 * std::log2(actual / frequency)) : 10000;
+        require(cents < 20, "Pitch tracking at " + std::to_string(int(rate)) + " Hz, MIDI " +
+                std::to_string(midi) + ": expected " + std::to_string(frequency) +
+                " Hz, got " + std::to_string(actual) + " Hz");
+    };
+
+    const int step = rate == 48000 ? 1 : 12;
+    for (int midi = 0; midi <= 127; midi += step) {
+        effect.reset();
+        sound(midi, midi < 24 ? .34 : .13);
+    }
+    effect.reset();
+    sound(0, .34, .0002f); // Low-level zero crossings must not erase tracker history.
+    sound(127, .14);       // A leap in both directions without resetting the rack.
+    sound(.38, .37);
+    sound(116.37, .14);
+    Frame output{};
+    for (int i = 0; i < int(.14 * rate); ++i) output = effect.process({}, {});
+    require(effect.noisePitchHz() == 0 && output == Frame{}, "Pitch or noise survives an empty gap");
+    std::cout << int(rate) << " Hz: MIDI " << (step == 1 ? "0 through 127" : "all octaves and endpoints")
+              << ", quiet sub, legato, continuous pitch and silence passed\n";
+}
 }
 
 int main() {
@@ -350,6 +386,7 @@ int main() {
             scrapeChecks(rate);
             driveChecks(rate);
             smoothSwitchChecks(rate);
+            pitchRangeChecks(rate);
 
             auto combined = off;
             combined.whiteNoise = combined.pinkNoise = combined.scrapeOn = combined.driveOn = true;

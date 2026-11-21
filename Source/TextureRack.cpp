@@ -292,7 +292,7 @@ void* nerve_rack_create(double rate){try{return new nerve::TextureRack(rate);}ca
 void nerve_rack_destroy(void* rack){delete static_cast<nerve::TextureRack*>(rack);}
 void nerve_rack_reset(void* rack){if(rack)static_cast<nerve::TextureRack*>(rack)->reset();}
 void nerve_rack_set(void* rack,const float* v,int count,double bpm){
-    if(!rack||!v||(count!=19&&count!=20&&count!=34&&count!=39))return;
+    if(!rack||!v||(count!=19&&count!=20&&count!=34&&count!=39&&count!=40))return;
     nerve::RackParameters p;p.nerve=v[0];p.character=v[1];p.focus=v[2];p.metal=v[3];p.tune=v[4];p.material=v[5];
     p.scatter=v[6];p.grainMs=v[7];p.motion=v[8];p.shadow=v[9];p.decay=v[10];p.smear=v[11];p.mix=v[12];p.outputDb=v[13];
     p.attack=v[14];p.protect=v[15];p.sync=v[16]>=0.5f;p.freeze=v[17]>=0.5f;p.bypass=v[18]>=0.5f;
@@ -302,7 +302,8 @@ void nerve_rack_set(void* rack,const float* v,int count,double bpm){
         p.extra.scrape=v[25];p.extra.scrapeTone=v[26];p.extra.scrapeMotion=v[27];p.extra.scrapeOn=v[28]>=.5f;
         p.extra.drive=v[29];p.extra.driveTone=v[30];p.extra.driveBias=v[31];p.extra.driveOn=v[32]>=.5f;p.extra.driveBass=v[33]>=.5f;
     }
-    if(count==39){p.nerveOn=v[34]>=.5f;p.metalOn=v[35]>=.5f;p.scatterOn=v[36]>=.5f;p.memoryOn=v[37]>=.5f;p.noiseOn=v[38]>=.5f;}
+    if(count>=39){p.nerveOn=v[34]>=.5f;p.metalOn=v[35]>=.5f;p.scatterOn=v[36]>=.5f;p.memoryOn=v[37]>=.5f;p.noiseOn=v[38]>=.5f;}
+    if(count==40)p.extra.noisePitch=v[39]>=.5f;
     static_cast<nerve::TextureRack*>(rack)->setParameters(p,bpm);
 }
 void nerve_rack_process(void* rack,const float* input,float* output,int frames){if(rack&&input&&output&&frames>0)static_cast<nerve::TextureRack*>(rack)->process(input,output,std::size_t(frames));}

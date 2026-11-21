@@ -1,12 +1,12 @@
 {
-  "version": "0.7.2",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2.zip",
-  "sha256": "0eb438be8c317992f7f0a2b2ccdc0632c765e9659c5e0bf02049ed24fab97c97",
-  "vst3_sha256": "509f32e5a6d2fd24a7ac48591661da4ff870d5cd16e7a97f2b0b3203ae43d0c0",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.2",
+  "version": "0.7.3",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.3.zip",
+  "sha256": "1d4c7554e788e2cdbc5909d917a578e630aa0e5e3f515f24a052d379b8758ebd",
+  "vst3_sha256": "77964dd599e39962a8ba2a3b396308ecae3b6bdd3b1d11b05afbd4eb93b15e65",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.3",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.2-20261121-201200-4860bb45",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.3-20261122-003526-031e44f4",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -23,12 +23,12 @@
   ],
   "themes": 11,
   "tests": {
-    "ctest": "3/3 relevant tests passed: EgoNerveExtraTests, EgoNerveRegression, EgoNerveVST3Host.",
-    "installer": "4/4 passed, including backup and rejected corrupt package.",
-    "installed_vst3_host": "18 programs, state, host bypass and Memory Hold passed on the installed 0.7.2 bundle.",
-    "noise_note_gate": "32/44.1/48/96 kHz DSP tests and 9 VST3 host cases passed, including quiet 20 Hz bass and exact silent gaps.",
-    "legacy_audio": "16 presets float-identical to 0.7.1; only White Hiss and Dark Dust changed.",
-    "previous_test_results": "See the 0.7.1 release in Git and Audition/v0.7.2/BUILD_STATUS_0.7.1.json."
+    "ctest": "All 7 suites passed sequentially on the final 0.7.3 build.",
+    "installer": "4/4 passed including backup and corrupt-package refusal.",
+    "installed_vst3_host": "18 presets, state, bypass and Memory Hold passed on the installed bundle.",
+    "pitch_range": "All MIDI 0?127 at 48 kHz, octave sweep and endpoints at 32/44.1/96 kHz, quiet C0, continuous off-grid pitch and legato in both directions.",
+    "real_vst3_audio": "White and Pink spectral tests at C0, C1, C3, G3, C#6, C7, C8, C9, C10 and G10, with stereo and broadband fallback.",
+    "legacy_audio": "PITCH Off WAV samples match 0.7.2 exactly in the actual host."
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
@@ -37,12 +37,12 @@
     "scope_and_limits": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\SCOPE_AND_LIMITS.json",
     "feature_0.7": "Reviews/0.7.0.json",
     "power_0.7.1": "Reviews/0.7.1.json",
-    "noise_note_gate_0.7.2": "Reviews/0.7.2.json"
+    "noise_note_gate_0.7.2": "Reviews/0.7.2.json",
+    "noise_pitch_0.7.3": "Native read-only design review, independent host tests and UI implementation. GLM received only the earlier narrow-range code excerpt in the prompt. Its C8 range assertion was incorrect and was not used as release evidence. Final range verified by direct sweep and VST3 renders."
   },
-  "audio_comparisons": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.2",
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.3",
   "screenshots": {
-    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2.png",
-    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2_White.png"
+    "noise_pitch": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.3\\Noise_pitch.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
@@ -173,7 +173,7 @@
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
   },
-  "installed_version": "0.7.2",
+  "installed_version": "0.7.3",
   "layer_power": {
     "sidebar_buttons": 7,
     "preserves_amount": true,
@@ -203,5 +203,16 @@
     "hold_ms": 4,
     "release_time_constant_ms": 4,
     "demo": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.2\\noise_notes_compare.wav"
+  },
+  "noise_pitch": {
+    "range": "FL C0?G10 at typical DAW sample rates",
+    "min_note_hz": 8.175798915643707,
+    "max_note_hz": 12543.853951415975,
+    "source": "Original stereo instrument audio",
+    "old_project_missing_parameter": false,
+    "default_new_instances": true,
+    "ui": "The FL note, measured Hz, and spectrum marker",
+    "unpitched": "Broadband fallback",
+    "live_fl_tested": false
   }
 }

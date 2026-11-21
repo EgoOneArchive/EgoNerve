@@ -6,6 +6,8 @@ const std::array<const char*,7> titles{"NERVE","METAL","SCATTER","MEMORY","NOISE
 const std::array<const char*,7> descriptions{"Roughness and beating","Metallic input texture","Forward grains / live surface","Spectral hold / timbre smear","White / pink noise","Aggressive metallic rasp","Bass / melody saturation"};
 constexpr std::array<std::array<int,3>,7> layerKnobs{{{0,1,2},{3,4,5},{6,7,8},{9,10,11},{20,21,22},{25,26,27},{29,30,31}}};
 constexpr std::array<const char*,7> layerPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn"};
+constexpr int noiseLayer=4;
+constexpr float lowestSpectrumHz=20.f,highestSpectrumHz=20000.f;
 void panel(juce::Graphics& g,juce::Rectangle<int> area,const NerveLook& look){g.setColour(look.panel);g.fillRect(area);g.setColour(look.line);g.drawRect(area,1);}
 }
 NerveLook::NerveLook(){applyTheme(0);}
@@ -96,7 +98,7 @@ EgoNerveEditor::Layer::Layer(EgoNerveProcessor& p,NerveLook& lf,int number):Butt
     power.onClick=[this,&p]{
         // A 0.7.0 project may have no noise type selected. The first explicit
         // Noise power-on selects White, rather than enabling a silent module.
-        if(index==4&&power.getToggleState()&&p.state.getRawParameterValue("whiteNoise")->load()<.5f&&p.state.getRawParameterValue("pinkNoise")->load()<.5f){
+        if(index==noiseLayer&&power.getToggleState()&&p.state.getRawParameterValue("whiteNoise")->load()<.5f&&p.state.getRawParameterValue("pinkNoise")->load()<.5f){
             if(auto* parameter=p.state.getParameter("whiteNoise")){
                 parameter->beginChangeGesture();parameter->setValueNotifyingHost(1);parameter->endChangeGesture();
             }
@@ -136,13 +138,20 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     previous.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+processor.getNumPrograms()-1)%processor.getNumPrograms());};
     next.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+1)%processor.getNumPrograms());};
     activation.onClick=[this]{showActivation();};activation.setButtonText(processor.license.allowed()?"LICENSED":"ACTIVATE");addAndMakeVisible(activation);
-    for(auto* c:std::array<juce::Component*,12>{&presets,&previous,&next,&sync,&hold,&bass,&bypass,&whiteNoise,&pinkNoise,&scrapeOn,&driveOn,&driveBass})addAndMakeVisible(c);
+    for(auto* c:std::array<juce::Component*,13>{&presets,&previous,&next,&sync,&hold,&bass,&bypass,&whiteNoise,&pinkNoise,&scrapeOn,&driveOn,&driveBass,&noisePitch})addAndMakeVisible(c);
     buttons[0]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"sync",sync);buttons[1]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",hold);
     buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
     buttons[4]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"whiteNoise",whiteNoise);buttons[5]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"pinkNoise",pinkNoise);
     buttons[6]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"scrapeOn",scrapeOn);buttons[7]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"driveOn",driveOn);buttons[8]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"driveBass",driveBass);
+    buttons[9]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"noisePitch",noisePitch);
     sync.setTooltip("Grain length follows the host tempo.");hold.setTooltip("Hold the current spectrum. Release to let it fade.");bass.setTooltip("Keep added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
     whiteNoise.setTooltip("Enable bright white noise. It can be combined with Pink.");pinkNoise.setTooltip("Enable darker pink noise. It can be combined with White.");
+    noisePitch.setTooltip("Tune White and Pink noise to the detected pitch of this mixer input. Works best with one note at a time.");
+    noisePitchReadout.setTitle("Detected input pitch");
+    noisePitchReadout.setTooltip("Detected note and frequency. Middle C is C5 in the FL Studio octave convention.");
+    noisePitchReadout.setJustificationType(juce::Justification::centred);
+    noisePitchReadout.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));
+    addAndMakeVisible(noisePitchReadout);
     scrapeOn.setTooltip("Enable the metallic rasp. It reshapes the input instead of playing a separate metal hit.");driveOn.setTooltip("Enable this independent overdrive stage.");driveBass.setTooltip("Preserve the low fundamental and distort the upper bass harmonics. Disable for full-range melody processing.");
     life.setSliderStyle(juce::Slider::LinearHorizontal);life.setTextBoxStyle(juce::Slider::NoTextBox,true,0,0);
     life.setTooltip("Slow, attack-reactive changes in metallic character, grain colour and spectral texture.");
@@ -153,13 +162,17 @@ EgoNerveEditor::~EgoNerveEditor(){stopTimer();processor.analysisUsers.fetch_sub(
 void EgoNerveEditor::selectTheme(int index,bool persist){
     theme=juce::jlimit(0,nerveui::themeCount()-1,index);look.applyTheme(theme);
     for(auto& knob:knobs)if(knob){knob->label.setColour(juce::Label::textColourId,look.dim);knob->slider.setColour(juce::Slider::textBoxTextColourId,look.text);knob->slider.sendLookAndFeelChange();}
+    if(selected==noiseLayer)updateNoisePitchReadout();
     if(persist)nerveui::saveTheme(theme);sendLookAndFeelChange();repaint();
 }
 void EgoNerveEditor::selectLayer(int index){
     selected=juce::jlimit(0,int(layers.size())-1,index);for(int i=0;i<int(layers.size());++i)layers[std::size_t(i)]->setToggleState(i==selected,juce::dontSendNotification);
     for(std::size_t i=0;i<knobs.size();++i)if(knobs[i]&&i!=13&&i!=14)knobs[i]->setVisible(false);
     for(int knob:layerKnobs[std::size_t(selected)])knobs[std::size_t(knob)]->setVisible(true);
-    sync.setVisible(selected==2);hold.setVisible(selected==3);whiteNoise.setVisible(selected==4);pinkNoise.setVisible(selected==4);scrapeOn.setVisible(selected==5);driveOn.setVisible(selected==6);driveBass.setVisible(selected==6);
+    const bool showNoise=selected==noiseLayer;
+    sync.setVisible(selected==2);hold.setVisible(selected==3);whiteNoise.setVisible(showNoise);pinkNoise.setVisible(showNoise);scrapeOn.setVisible(selected==5);driveOn.setVisible(selected==6);driveBass.setVisible(selected==6);
+    noisePitch.setVisible(showNoise);noisePitchReadout.setVisible(showNoise);
+    if(showNoise)updateNoisePitchReadout();
     if(getWidth()>0&&getHeight()>0)resized();repaint();
 }
 void EgoNerveEditor::mouseDown(const juce::MouseEvent& event){if(titleArea.contains(event.getPosition()))selectTheme((theme+1)%nerveui::themeCount(),true);}
@@ -177,7 +190,12 @@ void EgoNerveEditor::resized(){
     knobs[13]->setBounds(globalArea.getX()+8,globalArea.getY()+4,120,111);knobs[14]->setBounds(globalArea.getX()+140,globalArea.getY()+4,120,111);
     bass.setBounds(globalArea.getX()+286,globalArea.getY()+24,128,25);bypass.setBounds(globalArea.getX()+286,globalArea.getY()+68,128,25);
     sync.setBounds(controlArea.getRight()-100,controlArea.getY()+12,85,24);hold.setBounds(sync.getBounds());
-    whiteNoise.setBounds(controlArea.getRight()-222,controlArea.getY()+11,94,28);pinkNoise.setBounds(controlArea.getRight()-114,controlArea.getY()+11,94,28);
+    whiteNoise.setBounds(controlArea.getRight()-382,controlArea.getY()+11,73,28);
+    pinkNoise.setBounds(controlArea.getRight()-304,controlArea.getY()+11,67,28);
+    noisePitchArea={controlArea.getRight()-226,controlArea.getY()+11,206,28};
+    auto pitchControls=noisePitchArea.reduced(7,0);
+    noisePitch.setBounds(pitchControls.removeFromLeft(72));
+    noisePitchReadout.setBounds(pitchControls);
     scrapeOn.setBounds(controlArea.getRight()-126,controlArea.getY()+11,106,28);
     driveOn.setBounds(controlArea.getRight()-252,controlArea.getY()+11,106,28);driveBass.setBounds(controlArea.getRight()-136,controlArea.getY()+11,116,28);
 }
@@ -195,7 +213,7 @@ void EgoNerveEditor::drawSource(juce::Graphics& g){
     g.setFont(juce::FontOptions(11));g.setColour(look.dim);
     g.drawText(descriptions[std::size_t(selected)],area.removeFromTop(18),juce::Justification::centredLeft);
     const auto graph=area.toFloat().withTrimmedLeft(36).withTrimmedRight(12).withTrimmedTop(7).withTrimmedBottom(22);
-    const auto xFor=[&](float frequency){return graph.getX()+std::log(frequency/20.f)/std::log(1000.f)*graph.getWidth();};
+    const auto xFor=[&](float frequency){return graph.getX()+std::log(frequency/lowestSpectrumHz)/std::log(highestSpectrumHz/lowestSpectrumHz)*graph.getWidth();};
     const auto yFor=[&](float db){return graph.getBottom()-juce::jlimit(0.f,1.f,(db+96.f)/108.f)*graph.getHeight();};
     g.setColour(look.bg.withAlpha(.38f));g.fillRoundedRectangle(graph,4);
     g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));
@@ -217,6 +235,15 @@ void EgoNerveEditor::drawSource(juce::Graphics& g){
     auto fill=outputCurve;fill.lineTo(graph.getRight(),graph.getBottom());fill.lineTo(graph.getX(),graph.getBottom());fill.closeSubPath();
     g.saveState();g.reduceClipRegion(graph.toNearestInt().expanded(1));
     g.setGradientFill(juce::ColourGradient(look.accent.withAlpha(.25f),graph.getX(),graph.getY(),look.accent.withAlpha(.015f),graph.getX(),graph.getBottom(),false));g.fillPath(fill);
+    if(selected==noiseLayer&&displayedNoisePitch>=lowestSpectrumHz&&displayedNoisePitch<=highestSpectrumHz){
+        const float x=xFor(displayedNoisePitch);
+        g.setColour(look.accent2.withAlpha(.48f));
+        g.drawLine(x,graph.getY(),x,graph.getBottom(),1.f);
+        juce::Path marker;
+        marker.addTriangle(x-4.f,graph.getY(),x+4.f,graph.getY(),x,graph.getY()+6.f);
+        g.setColour(look.accent2);
+        g.fillPath(marker);
+    }
     g.setColour(look.accent2.withAlpha(.3f));g.strokePath(peakCurve,juce::PathStrokeType(1));
     g.setColour(look.dim.withAlpha(.85f));g.strokePath(inputCurve,juce::PathStrokeType(1.3f));
     g.setColour(look.accent);g.strokePath(outputCurve,juce::PathStrokeType(1.9f,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
@@ -228,6 +255,15 @@ void EgoNerveEditor::paint(juce::Graphics& g){
     g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));g.drawText(juce::String(nerveui::palette(theme).name)+" / click EGO NERVE to change colour",35,62,420,18,juce::Justification::centredLeft);
     g.drawText("V" JucePlugin_VersionString,getWidth()-180,68,145,18,juce::Justification::centredRight);
     drawSource(g);panel(g,controlArea,look);g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",14,juce::Font::bold));g.drawText(titles[std::size_t(selected)],controlArea.getX()+20,controlArea.getY()+13,230,23,juce::Justification::centredLeft);
+    if(selected==noiseLayer){
+        const auto pitchBox=noisePitchArea.toFloat().reduced(.5f);
+        g.setColour(look.raised);
+        g.fillRoundedRectangle(pitchBox,4.f);
+        g.setColour(displayedNoisePitch>0.f?look.accent2.withAlpha(.45f):look.line);
+        g.drawRoundedRectangle(pitchBox,4.f,1.f);
+        g.setColour(look.line);
+        g.drawVerticalLine(noisePitchReadout.getX(),pitchBox.getY()+5.f,pitchBox.getBottom()-5.f);
+    }
     panel(g,globalArea,look);
     const int meterX=globalArea.getRight()-250,meterY=globalArea.getY()+33;
     for(int i=0;i<2;++i){const float value=i?outMeter:inMeter;const float db=juce::Decibels::gainToDecibels(value,-60.f);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));g.setColour(look.dim);g.drawText(i?"OUT":"IN",meterX-28,meterY+i*34-2,28,18,juce::Justification::centredLeft);
@@ -253,6 +289,22 @@ void EgoNerveEditor::showActivation(){
         safe->activationDialog.reset();
     }),false);
 }
+void EgoNerveEditor::updateNoisePitchReadout(){
+    const bool listening = noisePitch.getToggleState() && layers[noiseLayer]->power.getToggleState()
+        && (whiteNoise.getToggleState() || pinkNoise.getToggleState()) && !bypass.getToggleState();
+    const float pitch = listening ? processor.detectedNoisePitch.load(std::memory_order_relaxed) : 0.f;
+    displayedNoisePitch = std::isfinite(pitch) && pitch > 0.f ? pitch : 0.f;
+    juce::String value = juce::String::charToString(0x2014);
+    if (displayedNoisePitch > 0.f) {
+        const int midiNote = juce::jlimit(0, 127, juce::roundToInt(69.0 + 12.0 * std::log2(pitch / 440.0)));
+        value = juce::MidiMessage::getMidiNoteName(midiNote, true, true, 5)
+            + " / " + juce::String(juce::roundToInt(pitch)) + " Hz";
+    } else if (listening) {
+        value = "LISTENING";
+    }
+    noisePitchReadout.setColour(juce::Label::textColourId, displayedNoisePitch > 0.f ? look.accent2 : look.dim);
+    noisePitchReadout.setText(value, juce::dontSendNotification);
+}
 void EgoNerveEditor::timerCallback(){
     activation.setButtonText(processor.license.allowed()?"LICENSED":"ACTIVATE");activation.setTooltip(processor.license.status());
     const int program=processor.getCurrentProgram();if(program!=lastPreset){lastPreset=program;presets.setSelectedId(program+1,juce::dontSendNotification);}
@@ -268,5 +320,6 @@ void EgoNerveEditor::timerCallback(){
         displaySpectrumOut[i]+=float(output>displaySpectrumOut[i]?.7:.22)*(output-displaySpectrumOut[i]);
         spectrumPeak[i]=std::max(displaySpectrumOut[i],spectrumPeak[i]-.65f);
     }
+    if(selected==noiseLayer)updateNoisePitchReadout();
     knobs[7]->slider.updateText();repaint();
 }

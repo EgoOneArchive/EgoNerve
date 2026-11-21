@@ -28,6 +28,7 @@ public:
     void setParameters(RackParameters,double bpm=132);
     void process(const float* input,float* output,std::size_t frames);
     std::array<float,7> activity() const {return lastActivity;}
+    float noisePitchHz() const noexcept {return extraEffects.noisePitchHz();}
 private:
     struct Filter {
         double b0=1,b1=0,b2=0,a1=0,a2=0;
@@ -89,7 +90,7 @@ private:
 NERVE_EXPORT void* nerve_rack_create(double sampleRate);
 NERVE_EXPORT void nerve_rack_destroy(void* rack);
 NERVE_EXPORT void nerve_rack_reset(void* rack);
-// 19/20/34 legacy values, or 39 values including the layer power switches:
+// 19/20/34 legacy values, 39 with layer power, or 40 with Noise Pitch:
 // nerve,character,focus,metal,tune,material,scatter,grainMs,motion,
 // shadow,decay,smear,mix,outputDb,attack,protect,sync,freeze,bypass,life.
 // noiseLevel,noiseTone,noiseFollow,whiteNoise,pinkNoise,scrape,scrapeTone,
