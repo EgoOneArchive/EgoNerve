@@ -35,9 +35,11 @@ private:
         Layer(EgoNerveProcessor&,NerveLook&,int);
         void paintButton(juce::Graphics&,bool,bool) override;
         void resized() override;
-        NerveLook& look;int index;float activity=0;bool active=true;
+        NerveLook& look;int index;float activity=0;
         juce::Slider amount;
+        juce::TextButton power{"OFF"};
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
+        std::unique_ptr<juce::ParameterAttachment> powerAttachment;
     };
     void selectLayer(int);
     void timerCallback() override;

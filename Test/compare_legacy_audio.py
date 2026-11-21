@@ -1,4 +1,4 @@
-"""Check all twelve existing presets against the still-installed 0.6.1 VST3."""
+"""Check all eighteen existing presets against the still-installed 0.7.0 VST3."""
 import hashlib
 import json
 import subprocess
@@ -14,11 +14,11 @@ new = ROOT / 'build/EgoNerve_artefacts/Release/VST3/EgoNerve.vst3'
 previous = json.loads((ROOT / 'BUILD_STATUS.json').read_text(encoding='utf-8'))
 binary = 'Contents/x86_64-win/EgoNerve.vst3'
 old_hash = hashlib.sha256((old / binary).read_bytes()).hexdigest()
-assert previous['version'] == '0.6.1' and old_hash == previous['vst3_sha256'], 'Run before replacing the previous installed VST3'
-out = ROOT / 'Audition/v0.7/legacy_comparison'
+assert previous['version'] == '0.7.0' and old_hash == previous['vst3_sha256'], 'Run before replacing the previous installed VST3'
+out = ROOT / 'Audition/v0.7.1/legacy_comparison'
 out.mkdir(parents=True, exist_ok=True)
 checks = []
-for program in range(12):
+for program in range(18):
     clips = []
     for label, bundle in [('previous', old), ('current', new)]:
         target = out / f'{program}_{label}.wav'

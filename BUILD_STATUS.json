@@ -1,12 +1,12 @@
 {
-  "version": "0.7.0",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.0.zip",
-  "sha256": "742348429c5c94d0a34825a760f5133d462e0d84f44e2c1a3260663cc7149bb0",
-  "vst3_sha256": "a37690bedbf1f7d0f9cb4c788e4848dfdc01e23490416ba5c247334a06cb0b58",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.0",
+  "version": "0.7.1",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1.zip",
+  "sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
+  "vst3_sha256": "e577bda9c7aee83b3de5f3c2691748290edd23e72f66ab16912899085a346ee0",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.1",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.0-20261121-112945-fdbb8513",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.1-20261121-173333-a536629c",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -23,12 +23,12 @@
   ],
   "themes": 11,
   "tests": {
-    "ctest": "7/7 passed",
+    "ctest": "Relevant processor regression and real VST3 host 2/2 passed for0.7.1",
     "core": "passed",
     "rack_processor_state_editor": "passed",
     "real_vst3_host": "passed",
-    "installed_vst3_host": "18 programs, state and bypass passed",
-    "installer": "4/4 passed",
+    "installed_vst3_host": "18 programs, state, bypass and Hold passed on installed0.7.1",
+    "installer": "4/4 passed for0.7.1",
     "signature_product_device_time_tamper": "passed",
     "production_server_signature": "passed",
     "real_license_transition": "cold dry + smooth enable/disable passed",
@@ -42,21 +42,24 @@
     "actual_HTTP_negative": "passed",
     "final_processor_and_vst3": "2/2 passed after final UI changes",
     "independent_noise_scrape_overdrive": "32/44.1/48/96k passed",
-    "legacy_audio": "All 12 previous programs float-identical to installed0.6.1",
+    "legacy_audio": "All18presets float-identical to0.7.0",
     "all_seven_layers": "finite and exact block invariance, peak0.76842 in tested case",
-    "new_preset_renders": "6 actual VST3 A/B renders, level-matched, finite"
+    "new_preset_renders": "6 actual VST3 A/B renders, level-matched, finite",
+    "previous_0.7.0_ctest": "7/7 passed",
+    "layer_power": "Seven Rack, processor and real VST3 ON/OFF checks passed, Amount preserved"
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
     "hardening": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\CLOCK_REVIEW.json",
     "final_parent_verification": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\FINAL_VERIFICATION.json",
     "scope_and_limits": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\SCOPE_AND_LIMITS.json",
-    "feature_0.7": "Reviews/0.7.0.json"
+    "feature_0.7": "Reviews/0.7.0.json",
+    "power_0.7.1": "Reviews/0.7.1.json"
   },
   "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7",
   "screenshots": {
-    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.0.png",
-    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.0_White.png"
+    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1.png",
+    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1_White.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
@@ -97,34 +100,34 @@
     "missing_checkpoint": "verified online refresh required"
   },
   "website": {
-    "version": "0.7.0",
+    "version": "0.7.1",
     "product_id": 9,
     "file_id": 13,
-    "path": "EgoNerve_0.7.0_742348429c5c.zip",
-    "orig_name": "EgoNerve_0.7.0.zip",
-    "size": 4095681,
-    "sha256": "742348429c5c94d0a34825a760f5133d462e0d84f44e2c1a3260663cc7149bb0",
+    "path": "EgoNerve_0.7.1_173cb494c495.zip",
+    "orig_name": "EgoNerve_0.7.1.zip",
+    "size": 4099135,
+    "sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
     "description_sha256": "e56a2e5ab5b6b389a1ed1ea9204d10990991c929f78c883b313d488bd17c8bcd",
     "tagline_sha256": "bbd439c9708a2139a347123d7c8adf980590a1704bb37f2ba674f71a466135c7",
     "copy_unchanged": true,
     "encrypted_roundtrip_verified": true,
-    "server_backup": "/opt/ego-one/backups/egonerve-0.7.0-20261121-113040-57d250ee",
+    "server_backup": "/opt/ego-one/backups/egonerve-0.7.1-20261121-115347-47813bed",
     "public_catalog_verified": true,
     "public_release_verified": true,
     "public_screenshots_verified": true,
     "product_url": "https://ego-one.ru/product/egonerve",
     "screenshots": [
-      "/uploads/media/egonerve_0.7.0_1_47109c4ed600.png",
-      "/uploads/media/egonerve_0.7.0_2_a8f546d99374.png"
+      "/uploads/media/egonerve_0.7.1_1_0f3d0f46c875.png",
+      "/uploads/media/egonerve_0.7.1_2_8831179c3423.png"
     ],
     "old_files_retained": true
   },
   "authenticated_download": {
     "product": "egonerve",
-    "version": "0.7.0",
+    "version": "0.7.1",
     "authenticated_download": true,
     "encrypted_http_roundtrip": true,
-    "zip_sha256": "742348429c5c94d0a34825a760f5133d462e0d84f44e2c1a3260663cc7149bb0",
+    "zip_sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
     "all_manifest_files_verified": true,
     "account_license_prefix": true,
     "unauthenticated_file_denied": true,
@@ -186,5 +189,26 @@
     ],
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
+  },
+  "installed_version": "0.7.1",
+  "layer_power": {
+    "sidebar_buttons": 7,
+    "preserves_amount": true,
+    "preserves_selected_page": true,
+    "host_automatable": true,
+    "saved_in_project": true,
+    "new_parameter_indices": {
+      "nerveOn": 34,
+      "metalOn": 35,
+      "scatterOn": 36,
+      "memoryOn": 37,
+      "noiseOn": 38
+    },
+    "existing_parameters": [
+      "scrapeOn",
+      "driveOn"
+    ],
+    "noise_type_state_preserved": true,
+    "host_and_restore_do_not_simulate_clicks": true
   }
 }

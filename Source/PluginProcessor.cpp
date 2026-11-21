@@ -26,7 +26,7 @@ const std::array<const char*,EgoNerveProcessor::parameterCount> EgoNerveProcesso
     "nerve","character","focus","metal","tune","material","scatter","grain","motion",
     "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life",
     "noiseLevel","noiseTone","noiseFollow","whiteNoise","pinkNoise","scrape","scrapeTone","scrapeMotion","scrapeOn",
-    "drive","driveTone","driveBias","driveOn","driveBass"};
+    "drive","driveTone","driveBias","driveOn","driveBass","nerveOn","metalOn","scatterOn","memoryOn","noiseOn"};
 const std::array<EgoNerveProcessor::Preset,18> EgoNerveProcessor::presets=[] {
     std::array<Preset,18> result{{
     {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,-4,1,1,0,0,0}},
@@ -56,6 +56,12 @@ const std::array<EgoNerveProcessor::Preset,18> EgoNerveProcessor::presets=[] {
     auto& rust=result[15].values;rust[25]=.55f;rust[26]=.35f;rust[27]=.65f;rust[28]=1;rust[29]=.7f;rust[30]=.4f;rust[32]=1;
     auto& lead=result[16].values;lead[25]=.6f;lead[26]=.8f;lead[27]=.7f;lead[28]=1;lead[29]=.65f;lead[30]=.7f;lead[31]=.7f;lead[32]=1;lead[33]=0;
     auto& bass=result[17].values;bass[29]=.88f;bass[30]=.45f;bass[31]=.58f;bass[32]=1;
+    for(auto& preset:result){
+        for(int i=34;i<38;++i)preset.values[std::size_t(i)]=1;
+        const bool noiseSelected=preset.values[23]>=.5f||preset.values[24]>=.5f;
+        preset.values[38]=noiseSelected?1.f:0.f;
+        if(!noiseSelected)preset.values[23]=1; // Ready to hear White after pressing the master power.
+    }
     return result;
 }();
 
@@ -90,13 +96,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"bypass",1},"Bypass",false));
     knob("life","Life",0,1,0);
     knob("noiseLevel","Noise level",0,1,p[20]);knob("noiseTone","Noise tone",0,1,p[21]);knob("noiseFollow","Noise follow",0,1,p[22]);
-    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"whiteNoise",1},"White noise",false));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"whiteNoise",1},"White noise",p[23]>=.5f));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"pinkNoise",1},"Pink noise",false));
     knob("scrape","Scrape amount",0,1,p[25]);knob("scrapeTone","Scrape tone",0,1,p[26]);knob("scrapeMotion","Scrape chaos",0,1,p[27]);
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"scrapeOn",1},"Scrape enabled",false));
     knob("drive","Overdrive amount",0,1,p[29]);knob("driveTone","Overdrive tone",0,1,p[30]);knob("driveBias","Overdrive bias",0,1,p[31]);
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"driveOn",1},"Overdrive enabled",false));
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"driveBass",1},"Overdrive bass mode",true));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"nerveOn",1},"Nerve enabled",true));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"metalOn",1},"Metal enabled",true));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"scatterOn",1},"Scatter enabled",true));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"memoryOn",1},"Memory enabled",true));
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"noiseOn",1},"Noise enabled",false));
     return result;
 }
 EgoNerveProcessor::EgoNerveProcessor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
@@ -125,8 +136,9 @@ void EgoNerveProcessor::prepareToPlay(double sampleRate,int){
 }
 double EgoNerveProcessor::getTailLengthSeconds() const{
     if(!license.allowed())return 0;
-    const bool continuousNoise=(values[23]->load()>=.5f||values[24]->load()>=.5f)&&values[20]->load()>0&&values[22]->load()<1;
-    return values[17]->load()>=.5f||continuousNoise?std::numeric_limits<double>::infinity():12;
+    const bool continuousNoise=values[38]->load()>=.5f&&(values[23]->load()>=.5f||values[24]->load()>=.5f)&&values[20]->load()>0&&values[22]->load()<1;
+    const bool heldMemory=values[37]->load()>=.5f&&values[17]->load()>=.5f;
+    return heldMemory||continuousNoise?std::numeric_limits<double>::infinity():12;
 }
 void EgoNerveProcessor::releaseResources(){if(rack)rack->reset();}
 void EgoNerveProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi){midi.clear();render(buffer,false);}
@@ -140,6 +152,7 @@ nerve::RackParameters EgoNerveProcessor::settings() const{
     p.extra.noiseLevel=values[20]->load();p.extra.noiseTone=values[21]->load();p.extra.noiseFollow=values[22]->load();p.extra.whiteNoise=values[23]->load()>=.5f;p.extra.pinkNoise=values[24]->load()>=.5f;
     p.extra.scrape=values[25]->load();p.extra.scrapeTone=values[26]->load();p.extra.scrapeMotion=values[27]->load();p.extra.scrapeOn=values[28]->load()>=.5f;
     p.extra.drive=values[29]->load();p.extra.driveTone=values[30]->load();p.extra.driveBias=values[31]->load();p.extra.driveOn=values[32]->load()>=.5f;p.extra.driveBass=values[33]->load()>=.5f;
+    p.nerveOn=values[34]->load()>=.5f;p.metalOn=values[35]->load()>=.5f;p.scatterOn=values[36]->load()>=.5f;p.memoryOn=values[37]->load()>=.5f;p.noiseOn=values[38]->load()>=.5f;
     return p;
 }
 void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass){
@@ -222,10 +235,12 @@ void EgoNerveProcessor::getStateInformation(juce::MemoryBlock& destination){
 void EgoNerveProcessor::setStateInformation(const void* data,int size){
     if(auto xml=getXmlFromBinary(data,size))if(xml->hasTagName(state.state.getType())){
         auto snapshot=juce::ValueTree::fromXml(*xml);fixedMixState(snapshot);
+        auto wasEnabled=[&](const char* id){const auto child=snapshot.getChildWithProperty("id",id);return child.isValid()&&float(child.getProperty("value",0.f))>=.5f;};
+        const bool previousNoise=wasEnabled("whiteNoise")||wasEnabled("pinkNoise");
         // Old projects must not inherit newly enabled modules from the current preset.
         for(int i=19;i<parameterCount;++i)if(!snapshot.getChildWithProperty("id",parameterIds[std::size_t(i)]).isValid()){
             juce::ValueTree parameter("PARAM");parameter.setProperty("id",parameterIds[std::size_t(i)],nullptr);
-            parameter.setProperty("value",presets[0].values[std::size_t(i)],nullptr);snapshot.addChild(parameter,-1,nullptr);
+            parameter.setProperty("value",i==38?(previousNoise?1.f:0.f):presets[0].values[std::size_t(i)],nullptr);snapshot.addChild(parameter,-1,nullptr);
         }
         currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));state.replaceState(snapshot);
     }

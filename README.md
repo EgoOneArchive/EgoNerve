@@ -1,4 +1,4 @@
-# EgoNerve 0.7.0 — texture, noise and saturation
+# EgoNerve 0.7.1 — texture, noise and saturation
 
 Windows x64 VST3 with Nerve roughness, input-driven metallic modulation, forward grains and spectral memory. Master Mix is fixed at 100%; individual Amount controls set effect strength. The legacy mix parameter ID remains read-only for project compatibility and is ignored by the DSP. Bypass still fades to the original signal.
 
@@ -9,6 +9,8 @@ Life adds slowly changing, attack-reactive gestures to the roughness focus, meta
 The editor uses the EgoAir/EgoGen palette and control style: left layer selection, live spectrum, detail controls and 11 colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
 
 Eighteen programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
+
+Every left-hand layer card now has a separate automatable ON/OFF button. Power fades the layer out without changing Amount, its tone controls or noise-type choices. Noise has a master switch in addition to White/Pink. Power states are saved in the project; older projects retain their existing processing when migrated. Turning Memory off also stops its Hold from requesting an unlimited host tail.
 
 0.7.0 appends three independent modules. Noise has separate White/Pink switches, level, tone and input follow; at 0% Follow it is continuous, at 100% it follows the source. Scrape multiplies and folds the input into an irregular metallic rasp without playing an independent impact. Overdrive offers asymmetric saturation, tone, bias and a bass-preserving mode. Scrape and Overdrive use 4x oversampled nonlinear residuals; they reduce aliasing without claiming to eliminate it. The new chain is Scrape, Overdrive, then Noise, after the original layers. The global Keep Bass and Keep Attack protections still apply. New controls are off when restoring old projects, and the first twelve preset indices are unchanged.
 

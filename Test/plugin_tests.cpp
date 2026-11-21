@@ -111,6 +111,174 @@ void percentageFormatting(EgoNerveProcessor& processor){
     }
     std::cout<<"All continuous percentage parameters show whole numbers without quantizing DSP\n";
 }
+constexpr std::array<const char*,7> powerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn"};
+constexpr std::array<const char*,7> amountIds{"nerve","metal","scatter","shadow","noiseLevel","scrape","drive"};
+void rackPower(nerve::RackParameters& parameters,int layer,bool on){
+    if(layer==0)parameters.nerveOn=on;
+    if(layer==1)parameters.metalOn=on;
+    if(layer==2)parameters.scatterOn=on;
+    if(layer==3)parameters.memoryOn=on;
+    if(layer==4)parameters.noiseOn=on;
+    if(layer==5)parameters.extra.scrapeOn=on;
+    if(layer==6)parameters.extra.driveOn=on;
+}
+void layerPowerRackChecks(){
+    constexpr double rate=48000;
+    constexpr std::size_t warm=48000,muted=28800,resumed=28800;
+    std::vector<float> source((warm+muted+resumed)*2);
+    for(std::size_t i=0;i<source.size()/2;++i){
+        const double t=double(i)/rate;
+        source[2*i]=source[2*i+1]=float(.12*std::sin(juce::MathConstants<double>::twoPi*60*t)+.08*std::sin(juce::MathConstants<double>::twoPi*1000*t));
+    }
+    for(int layer=0;layer<7;++layer){
+        nerve::RackParameters parameters;parameters.attack=0;parameters.protect=0;
+        if(layer==0)parameters.nerve=.7f;
+        if(layer==1)parameters.metal=.7f;
+        if(layer==2)parameters.scatter=.7f;
+        if(layer==3)parameters.shadow=.7f;
+        if(layer==4){parameters.extra.noiseLevel=.7f;parameters.extra.whiteNoise=true;parameters.extra.noiseFollow=1;}
+        if(layer==5){parameters.extra.scrape=.7f;parameters.extra.scrapeOn=true;}
+        if(layer==6){parameters.extra.drive=.7f;parameters.extra.driveOn=true;}
+        {
+            auto cold=std::make_unique<nerve::TextureRack>(rate);auto off=parameters;rackPower(off,layer,false);
+            cold->setParameters(off);cold->reset();std::vector<float> dry(source.size());
+            cold->process(source.data(),dry.data(),warm);
+            require(std::equal(dry.begin(),dry.begin()+std::ptrdiff_t(2*warm),source.begin()),"a layer saved OFF leaks processing on a cold start");
+        }
+        auto render=[&](bool disable){
+            auto effect=std::make_unique<nerve::TextureRack>(rate);
+            auto p=parameters;effect->setParameters(p);effect->reset();
+            std::vector<float> result(source.size());
+            effect->process(source.data(),result.data(),warm);
+            if(disable)rackPower(p,layer,false);
+            effect->setParameters(p);effect->process(source.data()+2*warm,result.data()+2*warm,muted);
+            rackPower(p,layer,true);effect->setParameters(p);
+            effect->process(source.data()+2*(warm+muted),result.data()+2*(warm+muted),resumed);
+            return result;
+        };
+        const auto switched=render(true),reference=render(false);
+        require(switched==render(true),"layer power switching is not deterministic after reset");
+        auto difference=[&](std::size_t begin,std::size_t end){
+            double energy=0;for(std::size_t frame=begin;frame<end;++frame)for(std::size_t ch=0;ch<2;++ch){
+                const double value=switched[2*frame+ch];require(std::isfinite(value),"layer power creates non-finite audio");
+                const double delta=value-source[2*frame+ch];energy+=delta*delta;
+            }
+            return std::sqrt(energy/double(2*(end-begin)));
+        };
+        require(difference(warm-7200,warm)>1e-4,"an enabled solo layer has no audible-size effect");
+        require(difference(warm+muted-7200,warm+muted)<1e-7,"a disabled solo layer keeps processing after its fade settles");
+        require(difference(warm+muted+resumed-7200,warm+muted+resumed)>1e-4,"a re-enabled solo layer does not return at its retained amount");
+        // Compare the exact next input sample against a continuing ON stream.
+        // This measures the switching discontinuity without mistaking ordinary
+        // high-frequency motion/noise for a click.
+        require(std::abs(switched[2*warm]-reference[2*warm])<.004f,"layer power has an abrupt first-sample discontinuity");
+        std::cout<<"Layer power "<<powerIds[std::size_t(layer)]<<": audible ON, dry OFF, retained strength and smooth transition OK\n";
+    }
+}
+void layerPowerProcessorChecks(){
+    static constexpr int blockSize=256;
+    juce::MidiBuffer midi;
+    for(std::size_t layer=0;layer<powerIds.size();++layer){
+        auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(7);
+        set(*processor,"output",0);set(*processor,"attack",0);set(*processor,"protect",0);
+        set(*processor,amountIds[layer],.7f);set(*processor,powerIds[layer],1);
+        if(layer==4){set(*processor,"whiteNoise",1);set(*processor,"pinkNoise",0);set(*processor,"noiseFollow",1);}
+        processor->prepareToPlay(48000,blockSize);juce::AudioBuffer<float> audio(2,blockSize);
+        std::size_t position=0;
+        auto render=[&](int blocks,int measuredBlocks){
+            double energy=0;std::size_t measured=0;
+            for(int blockIndex=0;blockIndex<blocks;++blockIndex){
+                std::array<float,blockSize> original{};
+                for(int i=0;i<blockSize;++i){
+                    const double t=double(position++)/48000;
+                    original[std::size_t(i)]=float(.12*std::sin(juce::MathConstants<double>::twoPi*60*t)+.08*std::sin(juce::MathConstants<double>::twoPi*1000*t));
+                    for(int ch=0;ch<2;++ch)audio.setSample(ch,i,original[std::size_t(i)]);
+                }
+                processor->processBlock(audio,midi);
+                if(blockIndex>=blocks-measuredBlocks)for(int i=0;i<blockSize;++i){
+                    const double delta=double(audio.getSample(0,i))-original[std::size_t(i)];energy+=delta*delta;++measured;
+                }
+            }
+            return std::sqrt(energy/double(measured));
+        };
+        require(render(180,30)>1e-4,"the processor does not route a solo layer ON to audible processing");
+        set(*processor,powerIds[layer],0);
+        require(render(120,30)<1e-7,"the processor power parameter is cosmetic and does not disable its DSP layer");
+        require(processor->state.getRawParameterValue(amountIds[layer])->load()==.7f,"processor power automation changes the remembered amount");
+    }
+    std::cout<<"Seven power parameters independently enable and mute actual processor audio without replacing Amount\n";
+}
+void layerPowerStateChecks(){
+    auto source=std::make_unique<EgoNerveProcessor>(),restored=std::make_unique<EgoNerveProcessor>();
+    source->setCurrentProgram(16);
+    for(std::size_t i=0;i<powerIds.size();++i){set(*source,powerIds[i],i%2?1.f:0.f);set(*source,amountIds[i],.71f);}
+    set(*source,"whiteNoise",0);set(*source,"pinkNoise",1);set(*source,"noiseFollow",0);
+    juce::MemoryBlock current;source->getStateInformation(current);restored->setStateInformation(current.getData(),int(current.getSize()));
+    for(std::size_t i=0;i<powerIds.size();++i){
+        require(source->state.getRawParameterValue(powerIds[i])->load()==restored->state.getRawParameterValue(powerIds[i])->load(),"project state lost a layer power switch");
+        require(restored->state.getRawParameterValue(amountIds[i])->load()==.71f,"power state restore changes an effect amount");
+    }
+    require(restored->state.getRawParameterValue("noiseOn")->load()==0&&restored->state.getRawParameterValue("pinkNoise")->load()==1,"muting Noise loses its selected noise colour");
+    auto old=source->state.copyState();
+    for(int i=34;i<EgoNerveProcessor::parameterCount;++i)old.removeChild(old.getChildWithProperty("id",EgoNerveProcessor::parameterIds[std::size_t(i)]),nullptr);
+    auto xml=old.createXml();juce::MemoryBlock legacy;juce::AudioProcessor::copyXmlToBinary(*xml,legacy);
+    for(auto* id:powerIds)set(*restored,id,0);
+    restored->setStateInformation(legacy.getData(),int(legacy.getSize()));
+    for(auto* id:{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn"})require(restored->state.getRawParameterValue(id)->load()==1,"0.7 project inherits an unrelated current power switch");
+    require(restored->state.getRawParameterValue("pinkNoise")->load()==1&&restored->state.getRawParameterValue("whiteNoise")->load()==0,"0.7 Noise migration changes its colour selection");
+    require(restored->state.getRawParameterValue("noiseLevel")->load()==.71f,"0.7 Noise migration changes its level");
+    set(*restored,"freeze",1);set(*restored,"memoryOn",0);set(*restored,"noiseOn",0);
+    require(restored->getTailLengthSeconds()==12,"a disabled Memory section still reports an infinite Hold tail");
+    set(*restored,"memoryOn",1);require(std::isinf(restored->getTailLengthSeconds()),"enabled Memory Hold lost its infinite tail");
+    set(*restored,"freeze",0);set(*restored,"noiseOn",1);require(std::isinf(restored->getTailLengthSeconds()),"enabled continuous Noise lost its infinite tail");
+    set(*restored,"noiseOn",0);require(restored->getTailLengthSeconds()==12,"muted continuous Noise still reports an infinite tail");
+    // Restoring or automating a parameter is not a user power click. Merely
+    // opening an editor must not silently arm a noise colour in a saved state.
+    source->setCurrentProgram(7);set(*source,"whiteNoise",0);set(*source,"pinkNoise",0);set(*source,"noiseOn",1);
+    {
+        auto stateEditor=std::unique_ptr<juce::AudioProcessorEditor>(source->createEditor());
+        require(source->state.getRawParameterValue("whiteNoise")->load()==0&&source->state.getRawParameterValue("pinkNoise")->load()==0,"opening the editor mutates an unselected Noise colour");
+        set(*source,"noiseOn",0);set(*source,"noiseOn",1);
+        require(source->state.getRawParameterValue("whiteNoise")->load()==0&&source->state.getRawParameterValue("pinkNoise")->load()==0,"host Noise power automation is mistaken for a user colour-selection click");
+    }
+    std::cout<<"Layer power state, old-project migration, Noise colour retention and disabled tails OK\n";
+}
+juce::Component* namedChild(juce::Component& root,const juce::String& name){
+    if(root.getName()==name)return &root;
+    for(auto* child:root.getChildren())if(auto* result=namedChild(*child,name))return result;
+    return nullptr;
+}
+void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEditor& editor){
+    juce::MemoryBlock original;processor.getStateInformation(original);
+    const auto size=editor.getBounds();editor.setSize(960,720);
+    processor.setCurrentProgram(7);for(auto* id:amountIds)set(processor,id,.71f);
+    std::array<juce::Button*,7> layers{};
+    const std::array<juce::String,7> names{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE"};
+    for(auto* child:editor.getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))for(std::size_t i=0;i<names.size();++i)if(button->getButtonText()==names[i])layers[i]=button;
+    for(auto* layer:layers)require(layer!=nullptr,"layer selection card is missing");
+    std::array<bool,7> selection{};for(std::size_t i=0;i<layers.size();++i)selection[i]=layers[i]->getToggleState();
+    for(std::size_t i=0;i<powerIds.size();++i){
+        auto* power=dynamic_cast<juce::Button*>(namedChild(editor,"layer-power-"+juce::String(int(i))));
+        require(power&&power->isVisible(),"explicit layer power button is missing");
+        const auto bounds=editor.getLocalArea(power,power->getLocalBounds());
+        require(editor.getLocalBounds().contains(bounds)&&power->getWidth()>=40&&power->getHeight()>=20,"layer power button is clipped at minimum editor size");
+        const bool before=processor.state.getRawParameterValue(powerIds[i])->load()>=.5f;
+        power->setToggleState(!before,juce::sendNotificationSync);
+        require((processor.state.getRawParameterValue(powerIds[i])->load()>=.5f)==!before,"layer power button does not change the actual host parameter");
+        require(processor.state.getRawParameterValue(amountIds[i])->load()==.71f,"layer power button replaces the amount with a mute value");
+        for(std::size_t k=0;k<layers.size();++k)require(layers[k]->getToggleState()==selection[k],"layer power click also changes the selected layer");
+        power->setToggleState(before,juce::sendNotificationSync);
+        require((processor.state.getRawParameterValue(powerIds[i])->load()>=.5f)==before,"layer power button cannot restore its previous processing state");
+    }
+    // A 0.7 project could have both noise colours unselected. Its first power
+    // click should arm White, leaving the remembered level untouched.
+    set(processor,"noiseOn",0);set(processor,"whiteNoise",0);set(processor,"pinkNoise",0);
+    auto* noisePower=dynamic_cast<juce::Button*>(namedChild(editor,"layer-power-4"));
+    require(noisePower!=nullptr,"Noise master power button missing");noisePower->setToggleState(true,juce::sendNotificationSync);
+    require(processor.state.getRawParameterValue("whiteNoise")->load()==1&&processor.state.getRawParameterValue("noiseLevel")->load()==.71f,"first Noise power click is silent or resets its remembered level");
+    processor.setStateInformation(original.getData(),int(original.getSize()));editor.setBounds(size);
+    std::cout<<"Seven independent sidebar ON/OFF buttons: host routing, retained amounts, selection isolation and minimum bounds OK\n";
+}
 }
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
     if(argc==3&&juce::String(argv[1])=="--license-probe"){
@@ -188,6 +356,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         std::cout<<rate<<" Hz: input-only Metal, superposition error "<<superpositionError<<", no body tail OK\n";
         std::cout<<rate<<" Hz: four modules, tails, mono, dry, block invariance OK\n";
     }
+    layerPowerRackChecks();layerPowerProcessorChecks();layerPowerStateChecks();
     auto rack=std::make_unique<nerve::TextureRack>(48000);
     const auto& recordings=nerve::natural::library();
     for(int source=0;source<2;++source)for(double boundary:{1.0,2.0,4.0,8.0,16.0})for(int sample=0;sample<250;++sample){
@@ -273,10 +442,10 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     for(int i=19;i<EgoNerveProcessor::parameterCount;++i)oldState.removeChild(oldState.getChildWithProperty("id",EgoNerveProcessor::parameterIds[std::size_t(i)]),nullptr);
     auto oldXml=oldState.createXml();juce::MemoryBlock oldData;juce::AudioProcessor::copyXmlToBinary(*oldXml,oldData);
     restored->setCurrentProgram(16);restored->setStateInformation(oldData.getData(),int(oldData.getSize()));
-    for(auto* id:{"whiteNoise","pinkNoise","scrapeOn","driveOn"})require(restored->state.getRawParameterValue(id)->load()==0,"old state inherits a new enabled effect");
+    for(auto* id:{"noiseOn","scrapeOn","driveOn"})require(restored->state.getRawParameterValue(id)->load()==0,"old state inherits a new enabled effect");
     require(restored->state.getRawParameterValue("noiseLevel")->load()==.22f&&restored->state.getRawParameterValue("noiseFollow")->load()==1,"old state migration loses usable noise defaults");
-    set(*restored,"whiteNoise",1);set(*restored,"noiseFollow",0);require(std::isinf(restored->getTailLengthSeconds()),"continuous noise tail is truncated by host");
-    set(*restored,"whiteNoise",0);set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"noise off does not restore finite tail");
+    set(*restored,"noiseOn",1);set(*restored,"whiteNoise",1);set(*restored,"noiseFollow",0);require(std::isinf(restored->getTailLengthSeconds()),"continuous noise tail is truncated by host");
+    set(*restored,"noiseOn",0);set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"noise off does not restore finite tail");
     processor->prepareToPlay(48000,512);juce::AudioBuffer<float> audio(2,4096);audio.clear();audio.setSample(0,64,.4f);audio.setSample(1,64,.4f);auto dry=audio;juce::MidiBuffer midi;
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");
     for(double rate:{32000.0,48000.0,96000.0}){
@@ -311,6 +480,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     std::cout<<"Host bypass transitions smooth in both directions at 32/48/96 kHz\n";
     auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());
     require(processor->analysisUsers.load()==1,"editor did not start its spectrum analyser");
+    layerPowerEditorChecks(*processor,*editor);
     processor->setCurrentProgram(7);
     for(int spectrumBlock=0;spectrumBlock<32;++spectrumBlock){
         for(int i=0;i<audio.getNumSamples();++i)for(int ch=0;ch<2;++ch)audio.setSample(ch,i,float(.16*std::sin(juce::MathConstants<double>::twoPi*1000*(spectrumBlock*audio.getNumSamples()+i)/48000.0)));

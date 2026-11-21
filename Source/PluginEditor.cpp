@@ -5,6 +5,7 @@ namespace {
 const std::array<const char*,7> titles{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE"};
 const std::array<const char*,7> descriptions{"Roughness and beating","Metallic input texture","Forward grains / live surface","Spectral hold / timbre smear","White / pink noise","Aggressive metallic rasp","Bass / melody saturation"};
 constexpr std::array<std::array<int,3>,7> layerKnobs{{{0,1,2},{3,4,5},{6,7,8},{9,10,11},{20,21,22},{25,26,27},{29,30,31}}};
+constexpr std::array<const char*,7> layerPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn"};
 void panel(juce::Graphics& g,juce::Rectangle<int> area,const NerveLook& look){g.setColour(look.panel);g.fillRect(area);g.setColour(look.line);g.drawRect(area,1);}
 }
 NerveLook::NerveLook(){applyTheme(0);}
@@ -76,18 +77,41 @@ EgoNerveEditor::Knob::Knob(EgoNerveProcessor& p,const char* id,const char* name,
 }
 void EgoNerveEditor::Knob::resized(){auto area=getLocalBounds();label.setBounds(area.removeFromBottom(20));slider.setBounds(area);}
 EgoNerveEditor::Layer::Layer(EgoNerveProcessor& p,NerveLook& lf,int number):Button(titles[std::size_t(number)]),look(lf),index(number){
-    active=index<4;
     setClickingTogglesState(true);setRadioGroupId(713);amount.setSliderStyle(juce::Slider::LinearHorizontal);amount.setTextBoxStyle(juce::Slider::NoTextBox,true,0,0);
     attachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,EgoNerveProcessor::parameterIds[std::size_t(layerKnobs[std::size_t(index)][0])],amount);
     setTooltip(descriptions[std::size_t(index)]);
-    addAndMakeVisible(amount);
+    power.setName("layer-power-"+juce::String(index));
+    power.setTitle(juce::String(titles[std::size_t(index)])+" power");
+    power.setClickingTogglesState(true);
+    power.setTooltip("Turn "+juce::String(titles[std::size_t(index)])+" on or off. Amount and the other settings are retained.");
+    power.onStateChange=[this]{power.setButtonText(power.getToggleState()?"ON":"OFF");repaint();};
+    if(auto* parameter=p.state.getParameter(layerPowerIds[std::size_t(index)])){
+        powerAttachment=std::make_unique<juce::ParameterAttachment>(*parameter,[this](float value){
+            // Host/preset/state updates must never simulate a user's click.
+            power.setToggleState(value>=.5f,juce::dontSendNotification);
+            power.setButtonText(power.getToggleState()?"ON":"OFF");repaint();
+        },nullptr);
+        powerAttachment->sendInitialUpdate();
+    }
+    power.onClick=[this,&p]{
+        // A 0.7.0 project may have no noise type selected. The first explicit
+        // Noise power-on selects White, rather than enabling a silent module.
+        if(index==4&&power.getToggleState()&&p.state.getRawParameterValue("whiteNoise")->load()<.5f&&p.state.getRawParameterValue("pinkNoise")->load()<.5f){
+            if(auto* parameter=p.state.getParameter("whiteNoise")){
+                parameter->beginChangeGesture();parameter->setValueNotifyingHost(1);parameter->endChangeGesture();
+            }
+        }
+        if(powerAttachment)powerAttachment->setValueAsCompleteGesture(power.getToggleState()?1.f:0.f);
+    };
+    power.setButtonText(power.getToggleState()?"ON":"OFF");
+    addAndMakeVisible(amount);addAndMakeVisible(power);
 }
-void EgoNerveEditor::Layer::resized(){amount.setBounds(12,getHeight()-23,getWidth()-24,16);}
+void EgoNerveEditor::Layer::resized(){power.setBounds(getWidth()-64,7,52,25);amount.setBounds(12,getHeight()-23,getWidth()-76,16);}
 void EgoNerveEditor::Layer::paintButton(juce::Graphics& g,bool hot,bool){
     g.setColour(getToggleState()?look.raised:look.panel);g.fillRect(getLocalBounds());g.setColour(getToggleState()?look.accent:(hot?look.accent.withAlpha(.4f):look.line));g.drawRect(getLocalBounds(),1);
-    g.setColour(look.accent.withAlpha(.25f+juce::jlimit(0.f,.75f,activity*8)));g.fillRect(8,10,3,18);
-    g.setColour(getToggleState()?look.text:look.dim);g.setFont(juce::FontOptions("Consolas",13,juce::Font::bold));g.drawText(titles[std::size_t(index)],19,8,getWidth()-74,22,juce::Justification::centredLeft);
-    g.setColour(active?look.accent:look.dim);g.setFont(juce::FontOptions("Consolas",11,juce::Font::plain));g.drawText(active?juce::String(juce::roundToInt(amount.getValue()*100))+"%":"OFF",getWidth()-56,8,44,22,juce::Justification::centredRight);
+    g.setColour(power.getToggleState()?look.accent.withAlpha(.25f+juce::jlimit(0.f,.75f,activity*8)):look.dim.withAlpha(.25f));g.fillRect(8,10,3,18);
+    g.setColour(getToggleState()?look.text:look.dim);g.setFont(juce::FontOptions("Consolas",13,juce::Font::bold));g.drawText(titles[std::size_t(index)],19,8,getWidth()-90,22,juce::Justification::centredLeft);
+    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",10,juce::Font::plain));g.drawText(juce::String(juce::roundToInt(amount.getValue()*100))+"%",getWidth()-58,getHeight()-23,46,16,juce::Justification::centredRight);
     if(getHeight()>=86){g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText(descriptions[std::size_t(index)],19,34,getWidth()-30,16,juce::Justification::centredLeft);}
 }
 EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),processor(p){
@@ -235,9 +259,6 @@ void EgoNerveEditor::timerCallback(){
     inMeter=std::max(processor.inputPeak.load(),inMeter*.87f);outMeter=std::max(processor.outputPeak.load(),outMeter*.87f);
     if(inMeter>.001f)pulse=std::fmod(pulse+.025f,1.f);else pulse*=.92f;
     for(std::size_t i=0;i<layers.size();++i){
-        if(i==4)layers[i]->active=processor.state.getRawParameterValue("whiteNoise")->load()>=.5f||processor.state.getRawParameterValue("pinkNoise")->load()>=.5f;
-        if(i==5)layers[i]->active=processor.state.getRawParameterValue("scrapeOn")->load()>=.5f;
-        if(i==6)layers[i]->active=processor.state.getRawParameterValue("driveOn")->load()>=.5f;
         layers[i]->activity=std::max(processor.activity[i].load(),layers[i]->activity*.87f);layers[i]->repaint();
     }
     for(std::size_t i=0;i<displaySpectrumOut.size();++i){

@@ -1,0 +1,11 @@
+{
+  "scope": "Seven independent sidebar ON/OFF buttons retaining Amount and other layer settings",
+  "finding_fixed": "Stock ButtonAttachment simulated clicks during parameter synchronisation, which could arm White on opening a saved state. Power buttons now use ParameterAttachment with notification-free UI updates and explicit user gestures",
+  "audio_checks": "Seven solo Rack and actual processor layers are audible ON and exact dry OFF after smoothing; cold-OFF state and retained Amount verified",
+  "real_vst3_checks": "All seven host power parameters produce nonzero effect ON and zero difference OFF in actual VST3 renders",
+  "project_state": "Current power states, 0.7 migration, Noise type retention and Memory Hold tail reporting passed",
+  "ui_checks": "Seven named buttons fit 960x720 and change actual parameters without changing selected layer or Amount",
+  "legacy_audio": "All eighteen presets float-identical against installed 0.7.0 with their default enabled states",
+  "tests": "Processor regression and real VST3 host passed; installer4/4 passed; installedbinaryhashandbackupverified; authenticatedsiteZIPdownloadverified",
+  "installation_limit": "Resolved: FLclosed,0.7.1installedandverified"
+}
