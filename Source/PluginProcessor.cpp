@@ -136,9 +136,8 @@ void EgoNerveProcessor::prepareToPlay(double sampleRate,int){
 }
 double EgoNerveProcessor::getTailLengthSeconds() const{
     if(!license.allowed())return 0;
-    const bool continuousNoise=values[38]->load()>=.5f&&(values[23]->load()>=.5f||values[24]->load()>=.5f)&&values[20]->load()>0&&values[22]->load()<1;
     const bool heldMemory=values[37]->load()>=.5f&&values[17]->load()>=.5f;
-    return heldMemory||continuousNoise?std::numeric_limits<double>::infinity():12;
+    return heldMemory?std::numeric_limits<double>::infinity():12;
 }
 void EgoNerveProcessor::releaseResources(){if(rack)rack->reset();}
 void EgoNerveProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi){midi.clear();render(buffer,false);}

@@ -50,6 +50,9 @@ ExtraEffects::ExtraEffects(double sampleRate){
     parameterFollow=1-std::exp(-1/(rate*.020));
     envelopeAttack=1-std::exp(-1/(rate*.002));
     envelopeRelease=1-std::exp(-1/(rate*.070));
+    noiseGateAttack=1-std::exp(-1/(rate*.001));
+    noiseGateRelease=1-std::exp(-1/(rate*.004));
+    noiseGateHoldSamples=std::max(1,int(std::round(rate*.004)));
     activityFollow=1-std::exp(-1/(rate*.045));
     motionFollow=1-std::exp(-1/(rate*.0009));
     scrapeDC.pole=driveDC.pole=std::exp(-2*pi*8/rate);
@@ -85,6 +88,7 @@ void ExtraEffects::reset(){
     scrapeGain=target.scrapeOn?1:0;driveGain=target.driveOn?1:0;bassMode=target.driveBass?1:0;
     noiseRng=0x57484954;scrapeRng=0x53435250;samples=0;
     detectorPower=motion=motionTarget=0;motionCountdown=0;
+    noiseGate=0;noiseGateHold=0;
     pinkMemory={};activityPower={};
     for(auto& filter:scrapeInputHighpass)filter.clear();
     for(auto& filter:scrapeResidualHighpass)filter.clear();
@@ -229,6 +233,14 @@ std::array<float,2> ExtraEffects::process(std::array<float,2> input,std::array<f
     followParameters();
     if((samples++&63)==0)updateFilters();
     const double detectorPeak=std::max(std::abs(finiteSample(detector[0])),std::abs(finiteSample(detector[1])));
+    // This detector is the original instrument input, before spectral/grain
+    // tails or distortion. Noise must not feed itself or keep playing in gaps.
+    // A short hold bridges waveform zero crossings, including low bass notes.
+    if(detectorPeak>0.00005)noiseGateHold=noiseGateHoldSamples;
+    else if(noiseGateHold>0)--noiseGateHold;
+    const double noiseGateTarget=noiseGateHold>0?1:0;
+    noiseGate+=(noiseGateTarget>noiseGate?noiseGateAttack:noiseGateRelease)*(noiseGateTarget-noiseGate);
+    if(noiseGateTarget==0&&noiseGate<1e-7)noiseGate=0;
     const double power=std::min(64.0,detectorPeak*detectorPeak);
     detectorPower+=(power>detectorPower?envelopeAttack:envelopeRelease)*(power-detectorPower);
     if(detectorPower<1e-20)detectorPower=0;
@@ -242,10 +254,10 @@ std::array<float,2> ExtraEffects::process(std::array<float,2> input,std::array<f
     double noise=(whiteGain*white+pinkGain*pink)/std::sqrt(std::max(1.0,whiteGain*whiteGain+pinkGain*pinkGain));
     noise=noiseHighpass.tick(noise,0);noise=noiseLowpass.tick(noise,0);
     const double envelope=std::sqrt(detectorPower);
-    // Full Follow closes completely below -100 dBFS. No trigger is needed;
-    // at zero Follow this is a conventional continuous noise source.
+    // Follow controls level dynamics within a note. Even at zero Follow the
+    // separate input gate closes completely during pauses; no free-running bed.
     const double follow=std::clamp((envelope-.00001)*4,0.0,1.0);
-    noise*=.28*current.noiseLevel*lerp(1,follow,current.noiseFollow);
+    noise*=.28*current.noiseLevel*noiseGate*lerp(1,follow,current.noiseFollow);
     noise=std::clamp(noise,-.75,.75);
     if(whiteGain>0||pinkGain>0)for(auto& value:input)value=float(double(value)+noise);
     else noise=0;

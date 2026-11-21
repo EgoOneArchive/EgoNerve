@@ -57,6 +57,8 @@ private:
 
     double rate=48000,parameterFollow=0,envelopeAttack=0,envelopeRelease=0;
     double detectorPower=0,whiteGain=0,pinkGain=0,scrapeGain=0,driveGain=0,bassMode=1;
+    double noiseGate=0,noiseGateAttack=0,noiseGateRelease=0;
+    int noiseGateHold=0,noiseGateHoldSamples=1;
     double motionFollow=0,motion=0,motionTarget=0;
     int motionCountdown=0;
     ExtraParameters target,current;

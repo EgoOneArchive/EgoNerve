@@ -180,6 +180,11 @@ void layerPowerProcessorChecks(){
     juce::MidiBuffer midi;
     for(std::size_t layer=0;layer<powerIds.size();++layer){
         auto processor=std::make_unique<EgoNerveProcessor>();processor->setCurrentProgram(7);
+        // Audio routing is tested only after a genuine grant is available.
+        // Concurrent real-host renders may be refreshing the same signed cache.
+        const auto licenceDeadline=juce::Time::getMillisecondCounterHiRes()+3000;
+        while(!processor->license.allowed()&&juce::Time::getMillisecondCounterHiRes()<licenceDeadline)juce::Thread::sleep(10);
+        require(processor->license.allowed(),"solo processor audio checks require a valid signed licence");
         set(*processor,"output",0);set(*processor,"attack",0);set(*processor,"protect",0);
         set(*processor,amountIds[layer],.7f);set(*processor,powerIds[layer],1);
         if(layer==4){set(*processor,"whiteNoise",1);set(*processor,"pinkNoise",0);set(*processor,"noiseFollow",1);}
@@ -201,7 +206,10 @@ void layerPowerProcessorChecks(){
             }
             return std::sqrt(energy/double(measured));
         };
-        require(render(180,30)>1e-4,"the processor does not route a solo layer ON to audible processing");
+        const double onDifference=render(180,30);
+        std::cout<<"Processor power "<<powerIds[layer]<<": difference "<<onDifference<<", licensed "<<processor->license.allowed()<<"\n";
+        if(onDifference<=1e-4)std::cerr<<"Processor licence status: "<<processor->license.status()<<"\n";
+        require(onDifference>1e-4,"the processor does not route a solo layer ON to audible processing");
         set(*processor,powerIds[layer],0);
         require(render(120,30)<1e-7,"the processor power parameter is cosmetic and does not disable its DSP layer");
         require(processor->state.getRawParameterValue(amountIds[layer])->load()==.7f,"processor power automation changes the remembered amount");
@@ -230,8 +238,8 @@ void layerPowerStateChecks(){
     set(*restored,"freeze",1);set(*restored,"memoryOn",0);set(*restored,"noiseOn",0);
     require(restored->getTailLengthSeconds()==12,"a disabled Memory section still reports an infinite Hold tail");
     set(*restored,"memoryOn",1);require(std::isinf(restored->getTailLengthSeconds()),"enabled Memory Hold lost its infinite tail");
-    set(*restored,"freeze",0);set(*restored,"noiseOn",1);require(std::isinf(restored->getTailLengthSeconds()),"enabled continuous Noise lost its infinite tail");
-    set(*restored,"noiseOn",0);require(restored->getTailLengthSeconds()==12,"muted continuous Noise still reports an infinite tail");
+    set(*restored,"freeze",0);set(*restored,"noiseOn",1);require(restored->getTailLengthSeconds()==12,"input-gated Noise incorrectly reports an infinite tail");
+    set(*restored,"noiseOn",0);require(restored->getTailLengthSeconds()==12,"muted Noise still reports an infinite tail");
     // Restoring or automating a parameter is not a user power click. Merely
     // opening an editor must not silently arm a noise colour in a saved state.
     source->setCurrentProgram(7);set(*source,"whiteNoise",0);set(*source,"pinkNoise",0);set(*source,"noiseOn",1);
@@ -444,7 +452,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     restored->setCurrentProgram(16);restored->setStateInformation(oldData.getData(),int(oldData.getSize()));
     for(auto* id:{"noiseOn","scrapeOn","driveOn"})require(restored->state.getRawParameterValue(id)->load()==0,"old state inherits a new enabled effect");
     require(restored->state.getRawParameterValue("noiseLevel")->load()==.22f&&restored->state.getRawParameterValue("noiseFollow")->load()==1,"old state migration loses usable noise defaults");
-    set(*restored,"noiseOn",1);set(*restored,"whiteNoise",1);set(*restored,"noiseFollow",0);require(std::isinf(restored->getTailLengthSeconds()),"continuous noise tail is truncated by host");
+    set(*restored,"freeze",0);set(*restored,"noiseOn",1);set(*restored,"whiteNoise",1);set(*restored,"noiseFollow",0);require(restored->getTailLengthSeconds()==12,"zero Follow re-enables an autonomous noise tail");
     set(*restored,"noiseOn",0);set(*restored,"freeze",0);require(restored->getTailLengthSeconds()==12,"noise off does not restore finite tail");
     processor->prepareToPlay(48000,512);juce::AudioBuffer<float> audio(2,4096);audio.clear();audio.setSample(0,64,.4f);audio.setSample(1,64,.4f);auto dry=audio;juce::MidiBuffer midi;
     processor->processBlockBypassed(audio,midi);for(int ch=0;ch<2;++ch)for(int i=0;i<audio.getNumSamples();++i)require(audio.getSample(ch,i)==dry.getSample(ch,i),"host bypass is not transparent");

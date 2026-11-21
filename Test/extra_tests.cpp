@@ -26,17 +26,23 @@ Audio tone(double rate, double frequency, double seconds = 1.2, float amplitude 
     return result;
 }
 
-Audio render(double rate, const nerve::ExtraParameters& settings, const Audio& input,
-             std::size_t refreshEvery = 0) {
+Audio renderWithDetector(double rate, const nerve::ExtraParameters& settings, const Audio& input,
+                         const Audio& detector, std::size_t refreshEvery = 0) {
+    require(input.size() == detector.size(), "Detector/source lengths differ");
     nerve::ExtraEffects effect(rate);
     effect.setParameters(settings);
     effect.reset();
     Audio result(input.size());
     for (std::size_t n = 0; n < input.size(); ++n) {
         if (refreshEvery && n % refreshEvery == 0) effect.setParameters(settings);
-        result[n] = effect.process(input[n], input[n]);
+        result[n] = effect.process(input[n], detector[n]);
     }
     return result;
+}
+
+Audio render(double rate, const nerve::ExtraParameters& settings, const Audio& input,
+             std::size_t refreshEvery = 0) {
+    return renderWithDetector(rate, settings, input, input, refreshEvery);
 }
 
 double rms(const Audio& input, std::size_t start = 0) {
@@ -108,22 +114,25 @@ void zero(const Audio& input, const char* name) {
 
 void noiseChecks(double rate) {
     const Audio silence(static_cast<std::size_t>(rate * 1.2), Frame{});
+    const auto notes = tone(rate, 440);
     nerve::ExtraParameters white;
     white.whiteNoise = true;
     white.noiseLevel = .65f;
     white.noiseTone = .8f;
     white.noiseFollow = 0;
-    const auto first = render(rate, white, silence);
+    // Keep the rendered signal empty to measure the noise spectrum alone.
+    // Its detector is a real note: no control value may create free-running hiss.
+    const auto first = renderWithDetector(rate, white, silence, notes);
     require(rms(first, static_cast<std::size_t>(rate * .2)) > .0005,
-            "White noise is inaudible with continuous noise explicitly enabled");
+            "White noise is inaudible while its input note is playing");
     finiteAndMono(first, "White noise");
-    require(first == render(rate, white, silence), "Noise RNG/filter reset is not deterministic");
-    require(first == render(rate, white, silence, 1), "Repeated parameter refresh restarts or changes noise");
+    require(first == renderWithDetector(rate, white, silence, notes), "Noise RNG/filter reset is not deterministic");
+    require(first == renderWithDetector(rate, white, silence, notes, 1), "Repeated parameter refresh restarts or changes noise");
 
     auto pink = white;
     pink.whiteNoise = false;
     pink.pinkNoise = true;
-    const auto second = render(rate, pink, silence);
+    const auto second = renderWithDetector(rate, pink, silence, notes);
     finiteAndMono(second, "Pink noise");
     require(rms(second, static_cast<std::size_t>(rate * .2)) > .0005, "Pink noise is inaudible");
     const auto whiteRatio = differenceToEnergy(first, static_cast<std::size_t>(rate * .2));
@@ -136,19 +145,97 @@ void noiseChecks(double rate) {
     followed.whiteNoise = false;
     followed.pinkNoise = true;
     zero(render(rate, followed, silence), "Input-following pink noise");
-    const auto notes = tone(rate, 440);
     require(difference(render(rate, followed, notes), notes, static_cast<std::size_t>(rate * .2)) > .0005,
             "Input-following noise never opens on a real source");
 
     auto both = white;
     both.pinkNoise = true;
-    const auto combined = render(rate, both, silence);
+    const auto combined = renderWithDetector(rate, both, silence, notes);
     finiteAndMono(combined, "Combined white/pink noise");
     require(difference(combined, first, static_cast<std::size_t>(rate * .2)) > .0001,
             "Both noise toggles discard the pink contribution");
     require(difference(combined, second, static_cast<std::size_t>(rate * .2)) > .0001,
             "Both noise toggles discard the white contribution");
     std::cout << rate << " Hz noise: white/pink roughness " << whiteRatio << '/' << pinkRatio << '\n';
+}
+
+void noiseNoteGateChecks(double rate) {
+    const auto onFrames = static_cast<std::size_t>(std::llround(rate * .15));
+    const auto gapFrames = onFrames;
+    const auto period = onFrames + gapFrames;
+    constexpr std::size_t count = 4;
+    Audio notes(period * count, Frame{});
+    for (std::size_t note = 0; note < count; ++note) {
+        // The final note is deliberately much louder: its envelope must not
+        // leave a long wash of noise in the following empty piano-roll space.
+        const float amplitude = note == count - 1 ? .95f : .25f;
+        for (std::size_t i = 0; i < onFrames; ++i) {
+            const float sample = float(amplitude * std::sin(2 * pi * 440 * double(i) / rate));
+            notes[note * period + i] = {sample, sample};
+        }
+    }
+    const Audio silence(notes.size(), Frame{});
+    const auto measureBegin = static_cast<std::size_t>(std::llround(rate * .04));
+    const auto measureEnd = static_cast<std::size_t>(std::llround(rate * .12));
+    const auto gapSilenceBegin = static_cast<std::size_t>(std::llround(rate * .10));
+    for (int colour = 0; colour < 3; ++colour) for (float follow : {0.f, .5f, 1.f}) {
+        nerve::ExtraParameters settings;
+        settings.whiteNoise = colour != 1;
+        settings.pinkNoise = colour != 0;
+        settings.noiseLevel = .65f;
+        settings.noiseTone = .8f;
+        settings.noiseFollow = follow;
+        zero(render(rate, settings, silence), "Noise at any Follow value");
+        const auto processed = render(rate, settings, notes);
+        finiteAndMono(processed, "Note-gated noise");
+        require(processed == render(rate, settings, notes, 127),
+                "Note-gated noise changes with host parameter refresh timing");
+        for (std::size_t note = 0; note < count; ++note) {
+            double energy = 0;
+            for (std::size_t i = measureBegin; i < measureEnd; ++i) {
+                const auto frame = note * period + i;
+                const double delta = double(processed[frame][0]) - notes[frame][0];
+                energy += delta * delta;
+            }
+            require(std::sqrt(energy / double(measureEnd - measureBegin)) > .0005,
+                    "Noise misses a note at an allowed Follow value");
+            for (std::size_t i = gapSilenceBegin; i < gapFrames; ++i) {
+                const auto frame = note * period + onFrames + i;
+                require(processed[frame][0] == 0 && processed[frame][1] == 0,
+                        "Noise keeps hissing in the final 50ms of an empty 150ms note gap");
+            }
+        }
+        // Only the original input detector may open the noise. A still-playing
+        // wet tail from another stage is not a new note and must not sustain it.
+        const auto wetTail = tone(rate, 900, 1.2, .2f);
+        require(renderWithDetector(rate, settings, wetTail, silence) == wetTail,
+                "A processed tail opens noise without an original input note");
+        Audio rightOnly = notes;
+        for (auto& frame : rightOnly) frame[0] = 0;
+        const auto rightTriggered = renderWithDetector(rate, settings, silence, rightOnly);
+        require(rms(rightTriggered) > .0005, "Noise ignores notes present only in the right input channel");
+        finiteAndMono(rightTriggered, "Right-triggered note noise");
+    }
+
+    // A matched continuing stream removes random sample changes from the
+    // boundary check. Note release must begin softly rather than hard-muting.
+    nerve::ExtraParameters settings;
+    settings.whiteNoise = true; settings.noiseLevel = .65f; settings.noiseFollow = 1;
+    nerve::ExtraEffects released(rate), continuing(rate);
+    released.setParameters(settings); continuing.setParameters(settings);
+    released.reset(); continuing.reset();
+    const Frame detector{.25f, .25f};
+    for (std::size_t i = 0; i < static_cast<std::size_t>(rate * .2); ++i) {
+        released.process({}, detector); continuing.process({}, detector);
+    }
+    double releaseBoundaryDifference = 0;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(rate * .001); ++i) {
+        const auto fade = released.process({}, {}), held = continuing.process({}, detector);
+        releaseBoundaryDifference = std::max(releaseBoundaryDifference, std::abs(double(fade[0]) - held[0]));
+    }
+    require(releaseBoundaryDifference < .003,
+            "Noise note-off begins with an abrupt cut rather than a smoothed release");
+    std::cout << rate << " Hz note noise: all colours/Follow values open on notes, close in gaps, and ignore wet tails\n";
 }
 
 void scrapeChecks(double rate) {
@@ -259,6 +346,7 @@ int main() {
             nerve::ExtraParameters off;
             require(render(rate, off, source) == source, "All new modules disabled must preserve exact legacy audio, including samples above unity");
             noiseChecks(rate);
+            noiseNoteGateChecks(rate);
             scrapeChecks(rate);
             driveChecks(rate);
             smoothSwitchChecks(rate);

@@ -1,12 +1,12 @@
 {
-  "version": "0.7.1",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1.zip",
-  "sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
-  "vst3_sha256": "e577bda9c7aee83b3de5f3c2691748290edd23e72f66ab16912899085a346ee0",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.1",
+  "version": "0.7.2",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2.zip",
+  "sha256": "0eb438be8c317992f7f0a2b2ccdc0632c765e9659c5e0bf02049ed24fab97c97",
+  "vst3_sha256": "509f32e5a6d2fd24a7ac48591661da4ff870d5cd16e7a97f2b0b3203ae43d0c0",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.2",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.1-20261121-173333-a536629c",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.2-20261121-201200-4860bb45",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -23,30 +23,12 @@
   ],
   "themes": 11,
   "tests": {
-    "ctest": "Relevant processor regression and real VST3 host 2/2 passed for0.7.1",
-    "core": "passed",
-    "rack_processor_state_editor": "passed",
-    "real_vst3_host": "passed",
-    "installed_vst3_host": "18 programs, state, bypass and Hold passed on installed0.7.1",
-    "installer": "4/4 passed for0.7.1",
-    "signature_product_device_time_tamper": "passed",
-    "production_server_signature": "passed",
-    "real_license_transition": "cold dry + smooth enable/disable passed",
-    "integer_percentages": "host and editor show integer values; DSP precision retained",
-    "activation_modal_destruction": "passed",
-    "negative_license_assertions": 764,
-    "unexpected_acceptances": 0,
-    "clock_checkpoint_and_monotonic_deadline": "passed",
-    "concurrent_refresh_false_denials": 0,
-    "server_atomic_rate_limit": "8workers exactly240 of800 accepted; reset passed",
-    "actual_HTTP_negative": "passed",
-    "final_processor_and_vst3": "2/2 passed after final UI changes",
-    "independent_noise_scrape_overdrive": "32/44.1/48/96k passed",
-    "legacy_audio": "All18presets float-identical to0.7.0",
-    "all_seven_layers": "finite and exact block invariance, peak0.76842 in tested case",
-    "new_preset_renders": "6 actual VST3 A/B renders, level-matched, finite",
-    "previous_0.7.0_ctest": "7/7 passed",
-    "layer_power": "Seven Rack, processor and real VST3 ON/OFF checks passed, Amount preserved"
+    "ctest": "3/3 relevant tests passed: EgoNerveExtraTests, EgoNerveRegression, EgoNerveVST3Host.",
+    "installer": "4/4 passed, including backup and rejected corrupt package.",
+    "installed_vst3_host": "18 programs, state, host bypass and Memory Hold passed on the installed 0.7.2 bundle.",
+    "noise_note_gate": "32/44.1/48/96 kHz DSP tests and 9 VST3 host cases passed, including quiet 20 Hz bass and exact silent gaps.",
+    "legacy_audio": "16 presets float-identical to 0.7.1; only White Hiss and Dark Dust changed.",
+    "previous_test_results": "See the 0.7.1 release in Git and Audition/v0.7.2/BUILD_STATUS_0.7.1.json."
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
@@ -54,12 +36,13 @@
     "final_parent_verification": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\FINAL_VERIFICATION.json",
     "scope_and_limits": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\SCOPE_AND_LIMITS.json",
     "feature_0.7": "Reviews/0.7.0.json",
-    "power_0.7.1": "Reviews/0.7.1.json"
+    "power_0.7.1": "Reviews/0.7.1.json",
+    "noise_note_gate_0.7.2": "Reviews/0.7.2.json"
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7",
+  "audio_comparisons": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.2",
   "screenshots": {
-    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1.png",
-    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.1_White.png"
+    "dark": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2.png",
+    "white": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.2_White.png"
   },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
@@ -100,34 +83,34 @@
     "missing_checkpoint": "verified online refresh required"
   },
   "website": {
-    "version": "0.7.1",
+    "version": "0.7.2",
     "product_id": 9,
     "file_id": 13,
-    "path": "EgoNerve_0.7.1_173cb494c495.zip",
-    "orig_name": "EgoNerve_0.7.1.zip",
-    "size": 4099135,
-    "sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
+    "path": "EgoNerve_0.7.2_0eb438be8c31.zip",
+    "orig_name": "EgoNerve_0.7.2.zip",
+    "size": 4099528,
+    "sha256": "0eb438be8c317992f7f0a2b2ccdc0632c765e9659c5e0bf02049ed24fab97c97",
     "description_sha256": "e56a2e5ab5b6b389a1ed1ea9204d10990991c929f78c883b313d488bd17c8bcd",
     "tagline_sha256": "bbd439c9708a2139a347123d7c8adf980590a1704bb37f2ba674f71a466135c7",
     "copy_unchanged": true,
     "encrypted_roundtrip_verified": true,
-    "server_backup": "/opt/ego-one/backups/egonerve-0.7.1-20261121-115347-47813bed",
+    "server_backup": "/opt/ego-one/backups/egonerve-0.7.2-20261121-201236-ca172449",
     "public_catalog_verified": true,
     "public_release_verified": true,
     "public_screenshots_verified": true,
     "product_url": "https://ego-one.ru/product/egonerve",
     "screenshots": [
-      "/uploads/media/egonerve_0.7.1_1_0f3d0f46c875.png",
-      "/uploads/media/egonerve_0.7.1_2_8831179c3423.png"
+      "/uploads/media/egonerve_0.7.2_1_15ba83bb1457.png",
+      "/uploads/media/egonerve_0.7.2_2_9008ddf46bf9.png"
     ],
     "old_files_retained": true
   },
   "authenticated_download": {
     "product": "egonerve",
-    "version": "0.7.1",
+    "version": "0.7.2",
     "authenticated_download": true,
     "encrypted_http_roundtrip": true,
-    "zip_sha256": "173cb494c495591492adb27358f3bc0ffe97bae12793bb1782f358043ea55798",
+    "zip_sha256": "0eb438be8c317992f7f0a2b2ccdc0632c765e9659c5e0bf02049ed24fab97c97",
     "all_manifest_files_verified": true,
     "account_license_prefix": true,
     "unauthenticated_file_denied": true,
@@ -190,7 +173,7 @@
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
   },
-  "installed_version": "0.7.1",
+  "installed_version": "0.7.2",
   "layer_power": {
     "sidebar_buttons": 7,
     "preserves_amount": true,
@@ -210,5 +193,15 @@
     ],
     "noise_type_state_preserved": true,
     "host_and_restore_do_not_simulate_clicks": true
+  },
+  "noise_note_gate": {
+    "detector": "Original stereo input before the effects.",
+    "active_at_all_follow_settings": true,
+    "follow_controls_noise_dynamics": true,
+    "input_peak_threshold": 5e-05,
+    "attack_ms": 1,
+    "hold_ms": 4,
+    "release_time_constant_ms": 4,
+    "demo": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.2\\noise_notes_compare.wav"
   }
 }

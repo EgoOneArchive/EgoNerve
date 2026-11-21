@@ -126,7 +126,7 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     for(std::size_t i=0;i<names.size();++i)if(i!=12){knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],tips[i]);addAndMakeVisible(*knobs[i]);}
     const std::array<const char*,9> extraNames{"LEVEL","TONE","FOLLOW","AMOUNT","TONE","CHAOS","DRIVE","TONE","BIAS"};
     const std::array<const char*,9> extraTips{
-        "Set the noise level. White and Pink can be enabled separately or together.","Move the noise from dark hiss to bright detail.","0%: continuous noise. 100%: noise follows the input notes.",
+        "Set the noise level. White and Pink follow the instrument input and stop in pauses.","Move the noise from dark hiss to bright detail.","Noise always follows input activity. Increase Follow to match the loudness and decay of the notes more closely.",
         "Turn your input into a harsh metallic rasp.","Move the scraping edge from low growl to sharp highs.","Add irregular movement to the scraping character.",
         "Push the input into saturation. Enable Bass Mode to preserve the fundamental.","Shape the overdrive from dark body to bright bite.","Change the symmetry of the distortion for a different harmonic character."};
     for(int layer=4;layer<7;++layer)for(int k=0;k<3;++k){const auto index=std::size_t(layerKnobs[std::size_t(layer)][std::size_t(k)]),name=std::size_t((layer-4)*3+k);knobs[index]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[index],extraNames[name],extraTips[name]);addAndMakeVisible(*knobs[index]);}

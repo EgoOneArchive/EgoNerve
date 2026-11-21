@@ -1,0 +1,9 @@
+{
+  "scope": "White and Pink noise follow activity on the original audio input at every Follow setting.",
+  "read_only_review": "No release blockers. Input detector, reset, tail metadata, tests, and scoped site update reviewed.",
+  "dsp_regression": "White, Pink, and both at Follow 0%, 50%, and 100%, with dry input and wet tails tested independently at 32, 44.1, 48, and 96 kHz.",
+  "plugin_host": "Nine cases verified on the built VST3. Each produced noise on all four input tones, including a quiet 20 Hz bass tone, and exact silence in the measured gaps.",
+  "legacy_presets": "Sixteen presets were float-identical to 0.7.1. Only White Hiss and Dark Dust changed.",
+  "earlier_test_failure": "An initial solo-layer routing test failed. Its cause was not reproduced. A diagnostic rerun passed; the final test requires a valid signed grant before verifying audible processing.",
+  "limits": "Audio gating follows the instrument's audible release. Input background above the gate threshold can hold it open. No live FL Studio session was used to verify this release."
+}
