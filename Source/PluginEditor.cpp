@@ -3,7 +3,7 @@
 
 namespace {
 const std::array<const char*,7> titles{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE"};
-const std::array<const char*,7> descriptions{"Roughness and beating","Metallic input texture","Forward grains / live surface","Spectral hold / timbre smear","White / pink noise","Aggressive metallic rasp","Bass / melody saturation"};
+const std::array<const char*,7> descriptions{"Roughness and beating","Metallic input texture","Grain reshaping / live surface","Spectral hold / timbre smear","White / pink texture","Aggressive metallic rasp","Bass / melody saturation"};
 constexpr std::array<std::array<int,3>,7> layerKnobs{{{0,1,2},{3,4,5},{6,7,8},{9,10,11},{20,21,22},{25,26,27},{29,30,31}}};
 constexpr std::array<const char*,7> layerPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn"};
 constexpr int noiseLayer=4;
@@ -123,12 +123,12 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     const std::array<const char*,15> tips{
         "Add frequency-dependent roughness.","Blend existing grain with generated beating.","Move the focus from low mids to brighter detail.",
         "Reshape your sound with metallic modulation.","Tune the metallic character.","Blend the metal and glass spectral profiles.",
-        "Forward grains with a quiet layer of recorded surface texture.","Grain duration; Sync uses the project's tempo.","Add forward pitch intervals and time variation.",
+        "Reshape the input into forward grains; recorded surfaces vary their texture.","Grain duration; Sync uses the project's tempo.","Add forward pitch intervals and time variation.",
         "Hold and smear spectral components without a room model.","Release time of spectral memory.","Spread energy into nearby spectral bins.","","Final output trim.","Reduce texture at the start of notes and hits."};
     for(std::size_t i=0;i<names.size();++i)if(i!=12){knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],tips[i]);addAndMakeVisible(*knobs[i]);}
     const std::array<const char*,9> extraNames{"LEVEL","TONE","FOLLOW","AMOUNT","TONE","CHAOS","DRIVE","TONE","BIAS"};
     const std::array<const char*,9> extraTips{
-        "Set the noise level. White and Pink follow the instrument input and stop in pauses.","Move the noise from dark hiss to bright detail.","Noise always follows input activity. Increase Follow to match the loudness and decay of the notes more closely.",
+        "Set how strongly White and Pink reshape the sound.","Move the texture from soft grain to bright roughness.","Make the texture strength follow the loudness and decay of the source.",
         "Turn your input into a harsh metallic rasp.","Move the scraping edge from low growl to sharp highs.","Add irregular movement to the scraping character.",
         "Push the input into saturation. Enable Bass Mode to preserve the fundamental.","Shape the overdrive from dark body to bright bite.","Change the symmetry of the distortion for a different harmonic character."};
     for(int layer=4;layer<7;++layer)for(int k=0;k<3;++k){const auto index=std::size_t(layerKnobs[std::size_t(layer)][std::size_t(k)]),name=std::size_t((layer-4)*3+k);knobs[index]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[index],extraNames[name],extraTips[name]);addAndMakeVisible(*knobs[index]);}
@@ -145,8 +145,8 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     buttons[6]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"scrapeOn",scrapeOn);buttons[7]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"driveOn",driveOn);buttons[8]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"driveBass",driveBass);
     buttons[9]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"noisePitch",noisePitch);
     sync.setTooltip("Grain length follows the host tempo.");hold.setTooltip("Hold the current spectrum. Release to let it fade.");bass.setTooltip("Keep added texture out of the sub bass.");bypass.setTooltip("Fade to the original signal.");
-    whiteNoise.setTooltip("Enable bright white noise. It can be combined with Pink.");pinkNoise.setTooltip("Enable darker pink noise. It can be combined with White.");
-    noisePitch.setTooltip("Tune White and Pink noise to the detected pitch of this mixer input. Works best with one note at a time.");
+    whiteNoise.setTooltip("Use brighter white texture. It can be combined with Pink.");pinkNoise.setTooltip("Use softer pink texture. It can be combined with White.");
+    noisePitch.setTooltip("Make the speed of the texture follow the pitch of this mixer input. Works best with one note at a time.");
     noisePitchReadout.setTitle("Detected input pitch");
     noisePitchReadout.setTooltip("Detected note and frequency. Middle C is C5 in the FL Studio octave convention.");
     noisePitchReadout.setJustificationType(juce::Justification::centred);

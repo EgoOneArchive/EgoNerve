@@ -41,14 +41,15 @@ private:
         double c1=1,c2=0,cosine=1,sine=0,weight=0,targetWeight=0;
         double tick(double);
     };
-    struct Grain {bool active=false;double position=0,step=1;int age=0,length=0;double recordingPosition=0;std::array<float,2> recordingGain{};};
+    struct Grain {bool active=false;double position=0,step=1;int age=0,length=0;double recordingPosition=0;};
+    struct ScatterFrame {std::array<float,2> signal{};float coverage=0;};
     static constexpr int fftSize=2048,hopSize=512,bins=fftSize/2+1,olaSize=fftSize*4;
     void updateMetal();
     void spectralFrame();
     void newLifeGesture();
     void tickLife();
     std::array<float,2> metalTick(std::array<float,2>);
-    std::array<float,2> scatterTick(std::array<float,2>);
+    ScatterFrame scatterTick(std::array<float,2>);
     std::array<float,2> shadowTick(std::array<float,2>);
     double random();
     double rate=48000,bpm=132,smooth=0;
@@ -57,7 +58,7 @@ private:
     const natural::Library& recordings;
     RackParameters target,current;
     std::array<float,4> layerPower{1,1,1,1};
-    std::array<Filter,4> preHighpass,postHighpass;
+    std::array<Filter,4> postHighpass;
     std::array<MetalCarrier,8> metalCarriers;
     juce::dsp::Oversampling<float> metalOversampling{2,1,juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR,true,true};
     double metalWeightFollow=0;
@@ -71,9 +72,10 @@ private:
     int lifeCountdown=0;
     int grainCountdown=0;
     double inputEnvelope=0,fastPower=0,slowPower=0,attackGate=1;
-    std::array<double,2> channelFastPower{};
+    float memoryReady=0;
     int attackHold=0,sinceOnset=0;
     bool onsetArmed=true;
+    bool coreWasActive=false;
     juce::dsp::FFT fft{11};
     std::array<float,fftSize> window{};
     std::array<std::array<float,fftSize>,2> history{};

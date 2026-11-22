@@ -163,9 +163,9 @@ double ExtraEffects::PitchTracker::estimate(double& directPitch) const{
             }
         }
         if(centerPower>1e-12 && neighborPower-dot*dot/centerPower<.005*centerPower){
-            const double frequency=analysisRate*std::acos(std::clamp(dot/(2*centerPower),-1.0,1.0))/(2*pi);
-            directPitch=frequency;
-            return frequency>=minimumHz&&frequency<=maximumHz?frequency:0;
+            const double measured=analysisRate*std::acos(std::clamp(dot/(2*centerPower),-1.0,1.0))/(2*pi);
+            directPitch=measured;
+            return measured>=minimumHz&&measured<=maximumHz?measured:0;
         }
     }
 
@@ -359,9 +359,11 @@ double ExtraEffects::whiteAndPink(double& pink){
 }
 
 void ExtraEffects::updateNoiseResonator(){
-    const double frequency=std::exp2(pitchLogFrequency);
+    // Modulation spreads the source's harmonics by an amount relative to
+    // the note. Tuning the modulator itself to f0 would add an octave and DC.
+    const double frequency=5+.18*std::exp2(pitchLogFrequency);
     const double angle=2*pi*frequency/rate;
-    const double q=std::clamp(frequency/6,4.0,8.0);
+    const double q=1.7-.55*current.noiseTone;
     const double g=std::tan(.5*angle),damping=1/q;
     resonatorA1=1/(1+g*(g+damping));
     resonatorA2=g*resonatorA1;
@@ -408,7 +410,7 @@ double ExtraEffects::tuneNoise(double rawNoise,double broadband,std::array<float
         trackedHz=highPitch.frequency>0?highPitch.frequency:subPitch.frequency;
     }
     detectedPitch=noiseGateHold>0?trackedHz:0;
-    pitchMix+=pitchMixStep*((trackedHz>0?.86:0)-pitchMix);
+    pitchMix+=pitchMixStep*((trackedHz>0?.74:0)-pitchMix);
     if(pitchMix<1e-6){
         pitchMix=pitchLogFrequency=resonatorI1=resonatorI2=0;
         return broadband;
@@ -546,19 +548,29 @@ std::array<float,2> ExtraEffects::process(std::array<float,2> input,std::array<f
     double pink=0;const double white=whiteAndPink(pink);
     const double rawNoise=(whiteGain*white+pinkGain*pink)/std::sqrt(std::max(1.0,whiteGain*whiteGain+pinkGain*pinkGain));
     const double broadband=noiseHighpass.tick(rawNoise,0);
-    // Keep Bass still high-passes the diffuse hiss. The controlled resonant
-    // band can follow a low note even when that protection is on.
-    // Tone shapes the broad texture without attenuating a tracked high note.
-    double noise=tuneNoise(rawNoise,noiseLowpass.tick(broadband,0),detector);
+    const double noise=tuneNoise(rawNoise,noiseLowpass.tick(broadband,0),detector);
     const double envelope=std::sqrt(detectorPower);
-    // Follow controls level dynamics within a note. Even at zero Follow the
-    // separate input gate closes completely during pauses; no free-running bed.
-    const double follow=std::clamp((envelope-.00001)*4,0.0,1.0);
-    noise*=.28*current.noiseLevel*noiseGate*lerp(1,follow,current.noiseFollow);
-    noise=std::clamp(noise,-.75,.75);
-    if(whiteGain>0||pinkGain>0)for(auto& value:input)value=float(double(value)+noise);
-    else noise=0;
-    const std::array<double,3> energy{noise*noise,scrapePower,drivePower};
+    const double follow=std::min(1.0,1.8*std::sqrt(envelope));
+    const double presence=std::max(whiteGain,pinkGain);
+    const double strength=current.noiseLevel*presence*noiseGate*lerp(1,follow,current.noiseFollow);
+    double noisePower=0;
+    if(strength>0){
+        // The coloured control moves the gain and knee of one shaping curve
+        // for both channels. The curve is odd and maps zero to zero.
+        const double movement=std::clamp(2*noise,-1.0,1.0);
+        const double gain=1+.67*strength*movement;
+        const double knee=strength*(.62+.36*movement);
+        const double reference=std::max(.025,1.4*envelope);
+        for(auto& value:input){
+            const double driven=gain*value;
+            const double normalized=driven/reference;
+            const double shaped=driven/std::sqrt(1+knee*normalized*normalized);
+            const double change=shaped-value;
+            noisePower+=.5*change*change;
+            value=float(shaped);
+        }
+    }
+    const std::array<double,3> energy{noisePower,scrapePower,drivePower};
     for(std::size_t i=0;i<energy.size();++i)activityPower[i]+=activityFollow*(energy[i]-activityPower[i]);
     return input;
 }

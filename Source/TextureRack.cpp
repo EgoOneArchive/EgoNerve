@@ -42,7 +42,7 @@ TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleR
     lifeFollow=1-std::exp(-1/(rate*0.180));
     metalWeightFollow=1-std::exp(-1/(rate*2*0.020));metalOversampling.initProcessing(1);
     constexpr std::array<double,4> q{0.509795579,0.601344887,0.899976223,2.562915448};
-    for(std::size_t i=0;i<q.size();++i){preHighpass[i].highpass(rate,170,q[i]);postHighpass[i].highpass(rate,170,q[i]);}
+    for(std::size_t i=0;i<q.size();++i)postHighpass[i].highpass(rate,170,q[i]);
     for(int i=0;i<fftSize;++i)window[i]=float(0.5-0.5*std::cos(2*pi*i/fftSize));
     reset();
 }
@@ -52,14 +52,14 @@ void TextureRack::reset(){
     auto extra=target.extra;extra.whiteNoise=extra.whiteNoise&&target.noiseOn;extra.pinkNoise=extra.pinkNoise&&target.noiseOn;
     extraEffects.setParameters(extra);extraEffects.reset();
     layerPower={target.nerveOn?1.f:0.f,target.metalOn?1.f:0.f,target.scatterOn?1.f:0.f,target.memoryOn?1.f:0.f};
-    for(auto& f:preHighpass)f.clear();for(auto& f:postHighpass)f.clear();metalOversampling.reset();
+    for(auto& f:postHighpass)f.clear();metalOversampling.reset();
     metalCarriers={};
     for(std::size_t i=0;i<metalCarriers.size();++i){const double initialPhase=(i+1)*2.399963229728653;metalCarriers[i].cosine=std::cos(initialPhase);metalCarriers[i].sine=std::sin(initialPhase);}
     std::fill(delay.begin(),delay.end(),std::array<float,2>{});grains={};writePosition=totalSamples=0;
-    rng=0x6e657276;grainCountdown=0;inputEnvelope=fastPower=slowPower=0;channelFastPower={};attackGate=1;attackHold=0;sinceOnset=int(rate);onsetArmed=true;
+    rng=0x6e657276;grainCountdown=0;inputEnvelope=fastPower=slowPower=0;attackGate=1;attackHold=0;sinceOnset=int(rate);onsetArmed=true;coreWasActive=false;
     lifeRng=0x4c696665;lifeValues={};lifeTargets={};lifeCountdown=0;
     history={};transform={};overlap={};held={};phase={};previousPhase={};advance={};blur={};
-    historyPosition=overlapPosition=hop=0;spectralValid=false;spectralSamples=0;lastActivity={};
+    historyPosition=overlapPosition=hop=0;spectralValid=false;spectralSamples=0;memoryReady=0;lastActivity={};
     updateMetal();for(auto& carrier:metalCarriers)carrier.weight=carrier.targetWeight;
 }
 void TextureRack::setParameters(RackParameters p,double tempo){
@@ -117,12 +117,10 @@ std::array<float,2> TextureRack::metalTick(std::array<float,2> input){
         for(std::size_t channel=0;channel<2;++channel)up.getChannelPointer(channel)[sample]*=colour;
     }
     metalOversampling.processSamplesDown(block);
-    // Only the modulated sidebands pass through the oversampler. Keep the
-    // direct component aligned with the dry path at intermediate Amounts.
-    return {.60f*input[0]+left,.60f*input[1]+right};
+    return {left,right};
 }
 double TextureRack::random(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return double(rng)/4294967296.0;}
-std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
+TextureRack::ScatterFrame TextureRack::scatterTick(std::array<float,2> input){
     delay[writePosition]=input;
     if(--grainCountdown<=0){
         const int duration=int(std::round(scatterGrainSeconds(current.grainMs,target.sync,bpm)*rate));
@@ -140,14 +138,13 @@ std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
                 if(totalSamples>needed&&actual+std::max(0.0,1-pitch)*duration+4<delay.size()){
                     *available={true,double(writePosition)-actual,pitch,0,duration};
                     available->recordingPosition=random()*recordings.samples[0][0].size();
-                    for(int ch=0;ch<2;++ch)available->recordingGain[ch]=float(std::min(.4,.35*std::sqrt(channelFastPower[ch])));
-                    if(current.life>0)for(auto& gain:available->recordingGain)gain*=float(1+.5*current.life*lifeValues[9]);
                     while(available->position<0)available->position+=delay.size();
                 }
             }
         }
     }
-    std::array<float,2> result{};double weights=0;
+    ScatterFrame result;
+    double totalWindow=0;
     for(auto& grain:grains){
         if(!grain.active)continue;
         const double grainPhase=double(grain.age)/grain.length;
@@ -158,15 +155,21 @@ std::array<float,2> TextureRack::scatterTick(std::array<float,2> input){
         const double recordedStep=grain.step*(48000/rate)*current.tune/reference;
         const float metal=recordings.read(0,grain.recordingPosition,recordedStep),glass=recordings.read(1,grain.recordingPosition,recordedStep);
         const float realTexture=metal+current.material*(glass-metal);
-        for(int channel=0;channel<2;++channel)result[channel]+=float((delay[first][channel]*(1-fraction)+delay[second][channel]*fraction+realTexture*grain.recordingGain[channel])*weight);
+        // The recorded surface bends the gain of each input grain. There is
+        // no recorded layer to hear on its own when the grain is empty.
+        const double surface=1+std::clamp(double(realTexture),-1.0,1.0)*(.8+.24*current.life*lifeValues[9]);
+        for(int channel=0;channel<2;++channel){
+            const double source=delay[first][channel]*(1-fraction)+delay[second][channel]*fraction;
+            result.signal[channel]+=float(source*surface*weight);
+        }
         grain.recordingPosition+=recordedStep;
-        weights+=weight*weight;grain.position+=grain.step;
+        totalWindow+=weight;grain.position+=grain.step;
         while(grain.position<0)grain.position+=delay.size();
         while(grain.position>=delay.size())grain.position-=delay.size();
         if(++grain.age>=grain.length)grain.active=false;
     }
-    const float normalization=float(0.65/std::sqrt(std::max(1.0,weights)));
-    for(auto& value:result)value*=normalization;
+    result.coverage=float(std::min(1.0,totalWindow));
+    if(totalWindow>1e-6)for(auto& value:result.signal)value=float(value/totalWindow);
     writePosition=(writePosition+1)%delay.size();return result;
 }
 
@@ -227,7 +230,12 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
     const double gateDown=std::exp(-1/(rate*0.00075)),gateUp=std::exp(-1/(rate*0.020));
     const double envDecay=std::exp(-1/(rate*0.18));
     for(std::size_t n=0;n<frames;++n){
-        auto follow=[this](float& value,float next){value+=float(smooth*(next-value));if(std::abs(value-next)<1e-7f)value=next;};
+        auto follow=[this](float& value,float next){
+            const float updated=value+float(smooth*(next-value));
+            // Once a float can no longer move by one smoothing step, jump
+            // the remaining fraction so full Amount can fully replace dry.
+            value=updated==value||std::abs(updated-next)<1e-7f?next:updated;
+        };
         follow(current.nerve,target.nerve);follow(current.metal,target.metal);follow(current.tune,target.tune);follow(current.material,target.material);
         follow(current.scatter,target.scatter);follow(current.grainMs,target.grainMs);follow(current.motion,target.motion);
         follow(current.shadow,target.shadow);follow(current.decay,target.decay);follow(current.smear,target.smear);
@@ -237,11 +245,10 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         follow(layerPower[2],target.scatterOn?1.f:0.f);follow(layerPower[3],target.memoryOn?1.f:0.f);
         if((totalSamples&63)==0)updateMetal();
         if((totalSamples&1023)==0)for(auto& carrier:metalCarriers){const double norm=std::hypot(carrier.cosine,carrier.sine);carrier.cosine/=norm;carrier.sine/=norm;}
-        std::array<float,2> dry{input[2*n],input[2*n+1]},filtered{},wet{};
+        std::array<float,2> dry{input[2*n],input[2*n+1]};
         for(auto& value:dry)if(!std::isfinite(value))value=0;
         const double power=0.5*(double(dry[0])*dry[0]+double(dry[1])*dry[1]);
         fastPower=fastC*fastPower+(1-fastC)*power;slowPower=slowC*slowPower+(1-slowC)*power;
-        for(int ch=0;ch<2;++ch)channelFastPower[ch]=fastC*channelFastPower[ch]+(1-fastC)*double(dry[ch])*dry[ch];
         if(fastPower<slowPower*1.35||fastPower<1e-9)onsetArmed=true;
         if(onsetArmed&&sinceOnset>int(rate*0.05)&&fastPower>std::max(1e-8,slowPower*3)){
             attackHold=int(rate*0.010);sinceOnset=0;onsetArmed=false;
@@ -250,35 +257,64 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         if(sinceOnset<int(rate*2))++sinceOnset;
         if(attackHold){--attackHold;attackGate*=gateDown;}else attackGate=gateUp*attackGate+(1-gateUp);
         inputEnvelope=std::max(std::sqrt(power),inputEnvelope*envDecay);
-        for(int channel=0;channel<2;++channel){
-            filtered[channel]=dry[channel];for(auto& filter:preHighpass)filtered[channel]=filter.tick(filtered[channel],channel);
-            filtered[channel]=dry[channel]+current.protect*(filtered[channel]-dry[channel]);
-        }
-        std::array<float,2> nerveOutput=dry;
+        auto signal=dry;
+        auto applyStage=[&](std::size_t index,const std::array<float,2>& processed,double amount){
+            if(amount<=0)return;
+            for(std::size_t channel=0;channel<2;++channel){
+                const double delta=(double(processed[channel])-signal[channel])*amount;
+                activitySum[index]+=delta*delta;
+                signal[channel]=amount==1?processed[channel]:float(double(signal[channel])+delta);
+            }
+        };
+
+        auto nerveOutput=signal;
         float character=target.character,focus=target.focus;
         if(current.life>0){character=unit(float(character+.14*current.life*lifeValues[9]));focus=unit(float(focus+.07*current.life*lifeValues[8]));}
         nerveEngine.setParameters({target.nerve,character,focus,0});
-        if(current.nerve>1e-7||target.nerve>1e-7)nerveEngine.process(dry.data(),nerveOutput.data(),1);
-        const auto metal=metalTick(filtered),scatter=scatterTick(filtered),shadow=shadowTick(filtered);
-        std::array<float,2> shaped{};
-        for(int channel=0;channel<2;++channel){
-            const std::array<float,4> layer{layerPower[0]*(nerveOutput[channel]-dry[channel]),layerPower[1]*current.metal*(metal[channel]-filtered[channel]),
-                layerPower[2]*current.scatter*scatter[channel],layerPower[3]*current.shadow*shadow[channel]*0.65f};
-            for(std::size_t i=0;i<layer.size();++i){wet[channel]+=layer[i];activitySum[i]+=double(layer[i])*layer[i];}
-            float safe=wet[channel];for(auto& filter:postHighpass)safe=filter.tick(safe,channel);
-            wet[channel]+=current.protect*(safe-wet[channel]);
-            const double guarded=wet[channel]*(1-current.attack*(1-attackGate));
-            shaped[channel]=float(dry[channel]+current.mix*guarded);
+        if(current.nerve>1e-7||target.nerve>1e-7)nerveEngine.process(signal.data(),nerveOutput.data(),1);
+        applyStage(0,nerveOutput,layerPower[0]);
+
+        const auto metal=metalTick(signal);
+        const double metalAmount=double(layerPower[1])*current.metal;
+        const double squared=metalAmount*metalAmount;
+        // Move progressively from the original carrier to the modulation.
+        // Keep the direct path outside the oversampler for intermediate settings.
+        const double carrier=1-metalAmount*(.38+.62*squared*squared);
+        if(metalAmount>0)for(std::size_t channel=0;channel<2;++channel){
+            const double value=carrier*signal[channel]+metalAmount*metal[channel];
+            const double delta=value-signal[channel];
+            activitySum[1]+=delta*delta;
+            signal[channel]=float(value);
         }
-        const auto transformed=extraEffects.process(shaped,dry);
-        const double extraAmount=current.mix*(1-current.attack*(1-attackGate));
+
+        const auto scatter=scatterTick(signal);
+        applyStage(2,scatter.signal,double(layerPower[2])*current.scatter*scatter.coverage);
+
+        const auto memory=shadowTick(signal);
+        follow(memoryReady,spectralValid?1.f:0.f);
+        applyStage(3,memory,double(layerPower[3])*current.shadow*memoryReady);
+
+        const bool coreActive=(current.nerve>0&&layerPower[0]>0) || metalAmount>0
+            || (current.scatter>0&&layerPower[2]>0) || (current.shadow>0&&layerPower[3]>0);
+        if(coreActive){
+            for(int channel=0;channel<2;++channel){
+                const float difference=signal[channel]-dry[channel];
+                float protectedDifference=difference;
+                for(auto& filter:postHighpass)protectedDifference=filter.tick(protectedDifference,channel);
+                signal[channel]=float(signal[channel]+double(current.protect)*(protectedDifference-difference));
+            }
+        }else if(coreWasActive){
+            for(auto& filter:postHighpass)filter.clear();
+        }
+        coreWasActive=coreActive;
+
+        const auto transformed=extraEffects.process(signal,dry);
+        const double amount=double(current.mix)*(1-current.attack*(1-attackGate));
         const double gain=std::pow(10.0,current.outputDb/20.0);
         for(int channel=0;channel<2;++channel){
-            // Preserve the old calculation/rounding when every new module is off.
-            const double guarded=wet[channel]*(1-current.attack*(1-attackGate));
-            const double original=dry[channel]+current.mix*guarded;
-            const double delta=double(transformed[channel])-shaped[channel];
-            output[2*n+channel]=float((original+extraAmount*delta)*gain);
+            // The original only re-enters for transient protection or bypass.
+            const double value=amount==1?transformed[channel]:double(dry[channel])+amount*(double(transformed[channel])-dry[channel]);
+            output[2*n+channel]=float(value*gain);
         }
         ++totalSamples;
     }

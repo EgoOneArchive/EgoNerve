@@ -1,12 +1,12 @@
 {
-  "version": "0.7.3",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.3.zip",
-  "sha256": "1d4c7554e788e2cdbc5909d917a578e630aa0e5e3f515f24a052d379b8758ebd",
-  "vst3_sha256": "77964dd599e39962a8ba2a3b396308ecae3b6bdd3b1d11b05afbd4eb93b15e65",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.3",
+  "version": "0.7.4",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.4.zip",
+  "sha256": "ac25c31412880362ae96edfecb3835637f84cf2bd6a357d4f59f6d68f3e9f90f",
+  "vst3_sha256": "ef3baf021db279b2ef2db8f2947a8c364bb73c5421e39328a417166f2d473d70",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.4",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.3-20261122-003526-031e44f4",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.4-20261122-071328-17e060f0",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -23,12 +23,13 @@
   ],
   "themes": 11,
   "tests": {
-    "ctest": "All 7 suites passed sequentially on the final 0.7.3 build.",
-    "installer": "4/4 passed including backup and corrupt-package refusal.",
-    "installed_vst3_host": "18 presets, state, bypass and Memory Hold passed on the installed bundle.",
+    "ctest": "All 7 suites passed sequentially on the final 0.7.4 build.",
+    "installer": "4/4 passed, including backup and corrupt-package refusal.",
+    "installed_vst3_host": "18 factory presets, state, bypass and Memory Hold passed on the installed VST3.",
+    "serial_rack": "Nerve/Metal/Memory equal separate stages in sequence, differ from a parallel sum, and pass full Memory replacement and Scatter sign tests.",
+    "source_bound_noise": "Exact zeros at empty samples, silent channels, mono and antiphase preservation, both controls, deterministic reset, and pitch-relative texture.",
     "pitch_range": "All MIDI 0?127 at 48 kHz, octave sweep and endpoints at 32/44.1/96 kHz, quiet C0, continuous off-grid pitch and legato in both directions.",
-    "real_vst3_audio": "White and Pink spectral tests at C0, C1, C3, G3, C#6, C7, C8, C9, C10 and G10, with stereo and broadband fallback.",
-    "legacy_audio": "PITCH Off WAV samples match 0.7.2 exactly in the actual host."
+    "real_serum_vst3": "Matched dry, 0.7.3 and 0.7.4 renders using all seven sections and actual Serum 2 EDM Lead and Glitchcore Pluck."
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
@@ -38,12 +39,11 @@
     "feature_0.7": "Reviews/0.7.0.json",
     "power_0.7.1": "Reviews/0.7.1.json",
     "noise_note_gate_0.7.2": "Reviews/0.7.2.json",
-    "noise_pitch_0.7.3": "Native read-only design review, independent host tests and UI implementation. GLM received only the earlier narrow-range code excerpt in the prompt. Its C8 range assertion was incorrect and was not used as release evidence. Final range verified by direct sweep and VST3 renders."
+    "noise_pitch_0.7.3": "Native read-only design review, independent host tests and UI implementation. GLM received only the earlier narrow-range code excerpt in the prompt. Its C8 range assertion was incorrect and was not used as release evidence. Final range verified by direct sweep and VST3 renders.",
+    "serial_rack_0.7.4": "Independent source routing and DSP review. The final CTest additionally verifies the serial route and exact full-Memory replacement."
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.3",
-  "screenshots": {
-    "noise_pitch": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.3\\Noise_pitch.png"
-  },
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4",
+  "screenshots": {},
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
   "windows_10_live_test": false,
@@ -173,7 +173,7 @@
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
   },
-  "installed_version": "0.7.3",
+  "installed_version": "0.7.4",
   "layer_power": {
     "sidebar_buttons": 7,
     "preserves_amount": true,
@@ -213,6 +213,27 @@
     "default_new_instances": true,
     "ui": "The FL note, measured Hz, and spectrum marker",
     "unpitched": "Broadband fallback",
-    "live_fl_tested": false
+    "live_fl_tested": false,
+    "effect": "Source-bound stochastic gain and soft shaping with modulation bandwidth relative to original input pitch."
+  },
+  "serial_rack": {
+    "order": [
+      "Nerve",
+      "Metal",
+      "Scatter",
+      "Memory",
+      "Scrape",
+      "Overdrive",
+      "Noise"
+    ],
+    "parameter_ids_preserved": true,
+    "old_project_sound_changes": true,
+    "metal_full_direct_feed": 0,
+    "scatter_recordings": "Modulation of the existing grains",
+    "memory_hold_preserved": true,
+    "comparisons": {
+      "EDM_Lead": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4\\EDM_Lead_dry_0.7.3_0.7.4.wav",
+      "Glitchcore_Pluck": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4\\Glitchcore_Pluck_dry_0.7.3_0.7.4.wav"
+    }
   }
 }

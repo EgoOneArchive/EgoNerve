@@ -122,6 +122,59 @@ void rackPower(nerve::RackParameters& parameters,int layer,bool on){
     if(layer==5)parameters.extra.scrapeOn=on;
     if(layer==6)parameters.extra.driveOn=on;
 }
+
+void serialRackChecks(){
+    constexpr double rate=48000;
+    const auto source=tone(rate,1.25,612);
+    auto render=[&](const std::vector<float>& input,nerve::RackParameters parameters){
+        auto rack=std::make_unique<nerve::TextureRack>(rate);
+        parameters.attack=parameters.protect=0;
+        rack->setParameters(parameters);rack->reset();
+        std::vector<float> output(input.size());
+        rack->process(input.data(),output.data(),input.size()/2);
+        return output;
+    };
+    nerve::RackParameters nerveOnly,metalOnly,memoryOnly;
+    nerveOnly.nerve=.68f;metalOnly.metal=.71f;memoryOnly.shadow=.63f;
+    auto stack=nerveOnly;stack.metal=metalOnly.metal;stack.shadow=memoryOnly.shadow;
+    const auto combined=render(source,stack);
+    const auto ordered=render(render(render(source,nerveOnly),metalOnly),memoryOnly);
+    require(combined==ordered,"Nerve, Metal and Memory do not process one sequential signal");
+    const auto nerve=render(source,nerveOnly),metal=render(source,metalOnly),memory=render(source,memoryOnly);
+    double differenceFromParallel=0;
+    for(std::size_t i=0;i<source.size();++i){
+        const double sum=double(nerve[i])+metal[i]+memory[i]-2*source[i];
+        differenceFromParallel+=std::pow(combined[i]-sum,2);
+    }
+    require(std::sqrt(differenceFromParallel/source.size())>.002,"Rack still behaves like independent layers on dry audio");
+
+    nerve::RackParameters scatter;
+    scatter.scatter=1;scatter.life=.56f;
+    auto inverted=source;
+    for(auto& sample:inverted)sample=-sample;
+    const auto positive=render(source,scatter),negative=render(inverted,scatter);
+    require(positive!=source,"Scatter fails to transform a playing source");
+    for(std::size_t i=0;i<positive.size();++i)
+        require(positive[i]==-negative[i],"Scatter adds independent recorded audio to the grains");
+
+    auto held=std::make_unique<nerve::TextureRack>(rate),reference=std::make_unique<nerve::TextureRack>(rate);
+    nerve::RackParameters hold;
+    hold.shadow=1;hold.protect=hold.attack=0;
+    auto captured=source;
+    for(auto* rack : {held.get(),reference.get()}){
+        rack->setParameters(hold);rack->reset();
+        rack->process(source.data(),captured.data(),std::size_t(rate*.75));
+    }
+    hold.freeze=true;
+    held->setParameters(hold);reference->setParameters(hold);
+    const auto newNote=tone(rate,.4,1937);
+    std::vector<float> silence(newNote.size()),live(newNote.size()),frozen(newNote.size());
+    held->process(newNote.data(),live.data(),newNote.size()/2);
+    reference->process(silence.data(),frozen.data(),newNote.size()/2);
+    require(live==frozen&&rms(frozen)>.001,"Full Memory Hold overlays the incoming note over the captured timbre");
+    std::cout<<"Serial composition, source-only grain modulation and full Memory replacement passed\n";
+}
+
 void layerPowerRackChecks(){
     constexpr double rate=48000;
     constexpr std::size_t warm=48000,muted=28800,resumed=28800;
@@ -373,7 +426,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         std::cout<<rate<<" Hz: input-only Metal, superposition error "<<superpositionError<<", no body tail OK\n";
         std::cout<<rate<<" Hz: four modules, tails, mono, dry, block invariance OK\n";
     }
-    layerPowerRackChecks();layerPowerProcessorChecks();layerPowerStateChecks();
+    serialRackChecks();layerPowerRackChecks();layerPowerProcessorChecks();layerPowerStateChecks();
     auto rack=std::make_unique<nerve::TextureRack>(48000);
     const auto& recordings=nerve::natural::library();
     for(int source=0;source<2;++source)for(double boundary:{1.0,2.0,4.0,8.0,16.0})for(int sample=0;sample<250;++sample){
