@@ -1,12 +1,12 @@
 {
-  "version": "0.7.4",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.4.zip",
-  "sha256": "ac25c31412880362ae96edfecb3835637f84cf2bd6a357d4f59f6d68f3e9f90f",
-  "vst3_sha256": "ef3baf021db279b2ef2db8f2947a8c364bb73c5421e39328a417166f2d473d70",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.4",
+  "version": "0.7.5",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.5.zip",
+  "sha256": "06ed437bf607f1a15cba0d4503db511fd6903370b3954ffa76c993a6fe42f302",
+  "vst3_sha256": "143d106649ef7152ec88282b98f2342f59b8669b410bc63410ac11b49c7bde02",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.5",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
-  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.4-20261122-071328-17e060f0",
+  "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.5-20261122-125057-332e2f95",
   "previous_binary_backup_verified": true,
   "master_mix": 1.0,
   "embedded_recorded_materials": [
@@ -23,13 +23,15 @@
   ],
   "themes": 11,
   "tests": {
-    "ctest": "All 7 suites passed sequentially on the final 0.7.4 build.",
-    "installer": "4/4 passed, including backup and corrupt-package refusal.",
-    "installed_vst3_host": "18 factory presets, state, bypass and Memory Hold passed on the installed VST3.",
+    "ctest": "7/7 on final 0.7.5 Release",
+    "installer": "4/4 against the final 0.7.5 archive",
+    "installed_vst3_host": "24 factory programs at unity, in addition to state, bypass and Memory Hold",
     "serial_rack": "Nerve/Metal/Memory equal separate stages in sequence, differ from a parallel sum, and pass full Memory replacement and Scatter sign tests.",
     "source_bound_noise": "Exact zeros at empty samples, silent channels, mono and antiphase preservation, both controls, deterministic reset, and pitch-relative texture.",
     "pitch_range": "All MIDI 0?127 at 48 kHz, octave sweep and endpoints at 32/44.1/96 kHz, quiet C0, continuous off-grid pitch and legato in both directions.",
-    "real_serum_vst3": "Matched dry, 0.7.3 and 0.7.4 renders using all seven sections and actual Serum 2 EDM Lead and Glitchcore Pluck."
+    "real_serum_vst3": "Matched dry, 0.7.3 and 0.7.4 renders using all seven sections and actual Serum 2 EDM Lead and Glitchcore Pluck.",
+    "preset_renders": "Six final factory presets rendered on actual Serum 2 bass and lead, plus 55 Hz fundamental checks",
+    "random_preset": "Editor click, differing setting snapshots, nonzero trim preserved and project restore"
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
@@ -42,8 +44,20 @@
     "noise_pitch_0.7.3": "Native read-only design review, independent host tests and UI implementation. GLM received only the earlier narrow-range code excerpt in the prompt. Its C8 range assertion was incorrect and was not used as release evidence. Final range verified by direct sweep and VST3 renders.",
     "serial_rack_0.7.4": "Independent source routing and DSP review. The final CTest additionally verifies the serial route and exact full-Memory replacement."
   },
-  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4",
-  "screenshots": {},
+  "audio_comparisons": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.5",
+  "screenshots": {
+    "egonerve-01-default": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-01-default.png",
+    "egonerve-02-blue": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-02-blue.png",
+    "egonerve-03-purple": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-03-purple.png",
+    "egonerve-04-pink": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-04-pink.png",
+    "egonerve-05-red": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-05-red.png",
+    "egonerve-06-orange": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-06-orange.png",
+    "egonerve-07-yellow": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-07-yellow.png",
+    "egonerve-08-green": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-08-green.png",
+    "egonerve-09-cyan": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-09-cyan.png",
+    "egonerve-10-black": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-10-black.png",
+    "egonerve-11-white": "C:\\Users\\nnull\\dev\\EgoNerve\\Audition\\v0.7.5\\themes\\egonerve-11-white.png"
+  },
   "human_audio_acceptance": false,
   "live_fl_acceptance": false,
   "windows_10_live_test": false,
@@ -61,7 +75,7 @@
       "Worn Signal"
     ]
   },
-  "factory_program_count": 18,
+  "factory_program_count": 24,
   "metal": {
     "design": "input waveform modulation; no independent body excitation",
     "onset_strike": false,
@@ -83,27 +97,29 @@
     "missing_checkpoint": "verified online refresh required"
   },
   "website": {
-    "version": "0.7.2",
-    "product_id": 9,
-    "file_id": 13,
-    "path": "EgoNerve_0.7.2_0eb438be8c31.zip",
-    "orig_name": "EgoNerve_0.7.2.zip",
-    "size": 4099528,
-    "sha256": "0eb438be8c317992f7f0a2b2ccdc0632c765e9659c5e0bf02049ed24fab97c97",
-    "description_sha256": "e56a2e5ab5b6b389a1ed1ea9204d10990991c929f78c883b313d488bd17c8bcd",
-    "tagline_sha256": "bbd439c9708a2139a347123d7c8adf980590a1704bb37f2ba674f71a466135c7",
-    "copy_unchanged": true,
-    "encrypted_roundtrip_verified": true,
-    "server_backup": "/opt/ego-one/backups/egonerve-0.7.2-20261121-201236-ca172449",
-    "public_catalog_verified": true,
-    "public_release_verified": true,
-    "public_screenshots_verified": true,
-    "product_url": "https://ego-one.ru/product/egonerve",
+    "product": "egonerve",
+    "version": "0.7.5",
+    "page": "https://ego-one.ru/product/egonerve",
+    "sha256": "06ed437bf607f1a15cba0d4503db511fd6903370b3954ffa76c993a6fe42f302",
+    "archive": "EgoNerve_0.7.5.zip",
+    "size": 4112363,
+    "cover": "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
     "screenshots": [
-      "/uploads/media/egonerve_0.7.2_1_15ba83bb1457.png",
-      "/uploads/media/egonerve_0.7.2_2_9008ddf46bf9.png"
+      "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
+      "/uploads/media/egonerve_0.7.5_02_blue_a93884351639.png",
+      "/uploads/media/egonerve_0.7.5_03_purple_809d7527f220.png",
+      "/uploads/media/egonerve_0.7.5_04_pink_c2a332fe4719.png",
+      "/uploads/media/egonerve_0.7.5_05_red_f43cec685afa.png",
+      "/uploads/media/egonerve_0.7.5_06_orange_f036c1da43c8.png",
+      "/uploads/media/egonerve_0.7.5_07_yellow_deae619ce7f0.png",
+      "/uploads/media/egonerve_0.7.5_08_green_88271ce4e7fe.png",
+      "/uploads/media/egonerve_0.7.5_09_cyan_0b5462b72aba.png",
+      "/uploads/media/egonerve_0.7.5_10_black_55c6f417b039.png",
+      "/uploads/media/egonerve_0.7.5_11_white_7830b588d944.png"
     ],
-    "old_files_retained": true
+    "public_gallery_verified": true,
+    "server_backup": "/opt/ego-one/backups/product-galleries-20261122-095536-95e3b092",
+    "publication_report": "C:\\Users\\nnull\\dev\\EgoOneMobile20261121\\GALLERY_PUBLISHED.json"
   },
   "authenticated_download": {
     "product": "egonerve",
@@ -173,7 +189,7 @@
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
   },
-  "installed_version": "0.7.4",
+  "installed_version": "0.7.5",
   "layer_power": {
     "sidebar_buttons": 7,
     "preserves_amount": true,
@@ -235,5 +251,28 @@
       "EDM_Lead": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4\\EDM_Lead_dry_0.7.3_0.7.4.wav",
       "Glitchcore_Pluck": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.4\\Glitchcore_Pluck_dry_0.7.3_0.7.4.wav"
     }
+  },
+  "factory_output_db": 0,
+  "factory_presets_added": [
+    "Noise Bass",
+    "Scrape Bass",
+    "Drive Bass",
+    "Noise Melody",
+    "Scrape Melody",
+    "Drive Melody"
+  ],
+  "factory_preset_audit": "C:\\Users\\nnull\\Music\\EgoNerve\\0.7.5\\PRESET_AUDITION.json",
+  "random_preset": {
+    "generated_effect_count": [
+      1,
+      2
+    ],
+    "keeps_output_trim": true,
+    "keeps_bypass": true,
+    "project_state_saved": true
+  },
+  "plugin_footer": {
+    "license_button": "LICENSE",
+    "position": "bottom-right before the version"
   }
 }

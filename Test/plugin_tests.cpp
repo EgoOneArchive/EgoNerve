@@ -570,9 +570,28 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
     }
     auto* modals=juce::ModalComponentManager::getInstance();const int modalBaseline=modals->getNumModalComponents();
     juce::TextButton* activation=nullptr;
-    for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::TextButton*>(child))
-        if(button->getButtonText()=="ACTIVATE"||button->getButtonText()=="LICENSED")activation=button;
+    juce::TextButton* randomize=nullptr;
+    for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::TextButton*>(child)){
+        if(button->getButtonText()=="LICENSE")activation=button;
+        if(button->getButtonText()=="RANDOM")randomize=button;
+    }
+    require(randomize&&randomize->onClick,"random preset button is missing");
+    set(*processor,"output",-7);
+    randomize->onClick();
+    juce::MemoryBlock firstRandom;
+    processor->getStateInformation(firstRandom);
+    randomize->onClick();
+    juce::MemoryBlock secondRandom;
+    processor->getStateInformation(secondRandom);
+    require(processor->isRandomPreset()&&firstRandom!=secondRandom,"random preset repeats its settings");
+    require(processor->state.getRawParameterValue("output")->load()==-7,"random preset changes the output trim");
+    restored->setStateInformation(secondRandom.getData(),int(secondRandom.getSize()));
+    require(restored->isRandomPreset()&&restored->state.getRawParameterValue("output")->load()==-7,"project loses random preset or output trim");
+    for(auto* id:EgoNerveProcessor::parameterIds)require(processor->state.getRawParameterValue(id)->load()==restored->state.getRawParameterValue(id)->load(),"random preset loses a parameter on reload");
+    processor->setCurrentProgram(7);
+    require(!processor->isRandomPreset()&&processor->state.getRawParameterValue("output")->load()==0,"factory preset fails to restore unity output");
     require(activation&&activation->onClick,"activation button is missing");
+    require(activation->getBottom()>editor->getHeight()-30&&activation->getX()>editor->getWidth()-200,"license button is outside the footer");
     activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation did not open exactly one modal");
     activation->onClick();require(modals->getNumModalComponents()==modalBaseline+1,"activation opens duplicate dialogs");
     editor.reset();require(processor->analysisUsers.load()==0,"spectrum analyser runs without an editor");require(modals->getNumModalComponents()==modalBaseline,"activation dialog survives editor destruction");

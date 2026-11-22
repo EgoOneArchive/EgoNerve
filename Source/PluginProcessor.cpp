@@ -4,6 +4,7 @@
 #include <cmath>
 
 namespace {
+constexpr int initProgram=7;
 // Keep the old ID for project compatibility, but the live mix is always 100%.
 class FixedMixParameter final:public juce::RangedAudioParameter {
 public:
@@ -27,26 +28,29 @@ const std::array<const char*,EgoNerveProcessor::parameterCount> EgoNerveProcesso
     "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life",
     "noiseLevel","noiseTone","noiseFollow","whiteNoise","pinkNoise","scrape","scrapeTone","scrapeMotion","scrapeOn",
     "drive","driveTone","driveBias","driveOn","driveBass","nerveOn","metalOn","scatterOn","memoryOn","noiseOn","noisePitch"};
-const std::array<EgoNerveProcessor::Preset,18> EgoNerveProcessor::presets=[] {
-    std::array<Preset,18> result{{
-    {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,-4,1,1,0,0,0}},
-    {"Broken Glass",   {.28f,.75f,.68f,.65f,680,.88f,.48f,47,.65f,.22f,1.7f,.4f,1,-5,1,1,0,0,0}},
-    {"Haunted Lead",   {.2f,.55f,.5f,.15f,330,.55f,.32f,135,.5f,.58f,4.8f,.66f,1,-4,1,1,0,0,0}},
-    {"Hollow 808",     {.55f,.7f,.24f,.22f,180,.3f,.14f,105,.28f,.08f,.8f,.2f,1,-2,1,1,0,0,0}},
-    {"Dream Dust",     {.1f,.24f,.6f,.08f,520,.65f,.6f,195,.72f,.42f,3.8f,.82f,1,-4,.85f,1,0,0,0}},
-    {"Spectral Veil",  {.08f,.3f,.5f,.08f,390,.5f,.14f,160,.25f,.85f,6,.65f,1,-4,.8f,1,0,0,0}},
-    {"Fracture Stabs", {.5f,.94f,.6f,.48f,610,.72f,.7f,74,.85f,.2f,1.4f,.3f,1,-6,1,1,1,0,0}},
+const std::array<EgoNerveProcessor::Preset,EgoNerveProcessor::factoryProgramCount> EgoNerveProcessor::presets=[] {
+    std::array<Preset,factoryProgramCount> result{{
+    {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,0,1,1,0,0,0}},
+    {"Broken Glass",   {.28f,.75f,.68f,.65f,680,.88f,.48f,47,.65f,.22f,1.7f,.4f,1,0,1,1,0,0,0}},
+    {"Haunted Lead",   {.2f,.55f,.5f,.15f,330,.55f,.32f,135,.5f,.58f,4.8f,.66f,1,0,1,1,0,0,0}},
+    {"Hollow 808",     {.55f,.7f,.24f,.22f,180,.3f,.14f,105,.28f,.08f,.8f,.2f,1,0,1,1,0,0,0}},
+    {"Dream Dust",     {.1f,.24f,.6f,.08f,520,.65f,.6f,195,.72f,.42f,3.8f,.82f,1,0,.85f,1,0,0,0}},
+    {"Spectral Veil",  {.08f,.3f,.5f,.08f,390,.5f,.14f,160,.25f,.85f,6,.65f,1,0,.8f,1,0,0,0}},
+    {"Fracture Stabs", {.5f,.94f,.6f,.48f,610,.72f,.7f,74,.85f,.2f,1.4f,.3f,1,0,1,1,1,0,0}},
     {"Init / dry",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,1,1,0,0,0}},
-    {"Living Metal",   {0,.72f,.5f,.9f,440,.25f,0,90,.35f,0,1.7f,.3f,1,-3,.85f,1,0,0,0,.65f}},
-    {"Glass Thread",   {.14f,.62f,.66f,.38f,870,.92f,.62f,155,.45f,.25f,2.7f,.4f,1,-6,.9f,1,0,0,0,.7f}},
-    {"Nervous Pulse",  {.58f,.94f,.58f,.32f,550,.55f,.58f,74,.78f,.08f,.9f,.25f,1,-6,1,1,1,0,0,.95f}},
-    {"Worn Signal",    {.28f,.28f,.36f,.16f,330,.14f,.45f,180,.18f,.38f,2.2f,.72f,1,-5,.95f,1,0,0,0,.85f}},
-    {"White Hiss",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-2,.3f,1,0,0,0,0}},
-    {"Dark Dust",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-2,.3f,1,0,0,0,0}},
-    {"Knife Scrape",   {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-4,.25f,1,0,0,0,0}},
-    {"Rust Bass",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-4,.4f,1,0,0,0,0}},
-    {"Broken Lead",    {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-5,.25f,1,0,0,0,0}},
-    {"Bass Overload",  {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,-3,.4f,1,0,0,0,0}}
+    {"Living Metal",   {0,.72f,.5f,.9f,440,.25f,0,90,.35f,0,1.7f,.3f,1,0,.85f,1,0,0,0,.65f}},
+    {"Glass Thread",   {.14f,.62f,.66f,.38f,870,.92f,.62f,155,.45f,.25f,2.7f,.4f,1,0,.9f,1,0,0,0,.7f}},
+    {"Nervous Pulse",  {.58f,.94f,.58f,.32f,550,.55f,.58f,74,.78f,.08f,.9f,.25f,1,0,1,1,1,0,0,.95f}},
+    {"Worn Signal",    {.28f,.28f,.36f,.16f,330,.14f,.45f,180,.18f,.38f,2.2f,.72f,1,0,.95f,1,0,0,0,.85f}},
+    {"White Hiss",     {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.3f,1,0,0,0,0}},
+    {"Dark Dust",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.3f,1,0,0,0,0}},
+    {"Knife Scrape",   {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.25f,1,0,0,0,0}},
+    {"Rust Bass",      {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.4f,1,0,0,0,0}},
+    {"Broken Lead",    {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.25f,1,0,0,0,0}},
+    {"Bass Overload",  {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.4f,1,0,0,0,0}},
+    {"Noise Bass", {}}, {"Noise Melody", {}},
+    {"Scrape Bass", {}}, {"Scrape Melody", {}},
+    {"Drive Bass", {}}, {"Drive Melody", {}}
     }};
     const std::array<float,14> defaults{.22f,.55f,1,0,0,.55f,.6f,.5f,0,.55f,.5f,.5f,0,1};
     for(auto& preset:result)std::copy(defaults.begin(),defaults.end(),preset.values.begin()+20);
@@ -56,6 +60,30 @@ const std::array<EgoNerveProcessor::Preset,18> EgoNerveProcessor::presets=[] {
     auto& rust=result[15].values;rust[25]=.55f;rust[26]=.35f;rust[27]=.65f;rust[28]=1;rust[29]=.7f;rust[30]=.4f;rust[32]=1;
     auto& lead=result[16].values;lead[25]=.6f;lead[26]=.8f;lead[27]=.7f;lead[28]=1;lead[29]=.65f;lead[30]=.7f;lead[31]=.7f;lead[32]=1;lead[33]=0;
     auto& bass=result[17].values;bass[29]=.88f;bass[30]=.45f;bass[31]=.58f;bass[32]=1;
+
+    // Start the role presets from Init so only the named section colours the sound.
+    auto rolePreset=[&result](std::size_t index,float keepAttack,bool keepBass) -> auto& {
+        auto& values=result[index].values;
+        values=result[initProgram].values;
+        values[14]=keepAttack;
+        values[15]=keepBass?1.f:0.f;
+        return values;
+    };
+    auto& noiseBass=rolePreset(18,.47f,true);
+    noiseBass[20]=.46f;noiseBass[21]=.35f;noiseBass[22]=.65f;noiseBass[24]=1;
+    auto& noiseMelody=rolePreset(19,.32f,true);
+    noiseMelody[20]=.48f;noiseMelody[21]=.71f;noiseMelody[22]=.55f;noiseMelody[23]=1;
+
+    auto& scrapeBass=rolePreset(20,.52f,true);
+    scrapeBass[25]=.44f;scrapeBass[26]=.29f;scrapeBass[27]=.40f;scrapeBass[28]=1;
+    auto& scrapeMelody=rolePreset(21,.36f,false);
+    scrapeMelody[25]=.37f;scrapeMelody[26]=.70f;scrapeMelody[27]=.52f;scrapeMelody[28]=1;
+
+    auto& driveBass=rolePreset(22,.32f,true);
+    driveBass[29]=.54f;driveBass[30]=.40f;driveBass[31]=.50f;driveBass[32]=1;driveBass[33]=1;
+    auto& driveMelody=rolePreset(23,.28f,false);
+    driveMelody[29]=.41f;driveMelody[30]=.63f;driveMelody[31]=.54f;driveMelody[32]=1;driveMelody[33]=0;
+
     for(auto& preset:result){
         for(int i=34;i<38;++i)preset.values[std::size_t(i)]=1;
         const bool noiseSelected=preset.values[23]>=.5f||preset.values[24]>=.5f;
@@ -227,13 +255,65 @@ void EgoNerveProcessor::analyse(float input,float output){
 void EgoNerveProcessor::setCurrentProgram(int index){
     if(index<0||index>=getNumPrograms())return;
     currentProgram=index;
+    randomPreset=false;
+    applyPreset(presets[std::size_t(index)].values);
+}
+void EgoNerveProcessor::applyPreset(const std::array<float,parameterCount>& preset){
     for(std::size_t i=0;i<parameterIds.size();++i)if(auto* parameter=state.getParameter(parameterIds[i])){
-        parameter->beginChangeGesture();parameter->setValueNotifyingHost(parameter->convertTo0to1(i==12?1:presets[std::size_t(index)].values[i]));parameter->endChangeGesture();
+        const float value=parameter->convertTo0to1(preset[i]);
+        if(parameter->getValue()==value)continue;
+        parameter->beginChangeGesture();
+        parameter->setValueNotifyingHost(value);
+        parameter->endChangeGesture();
     }
+}
+int EgoNerveProcessor::randomizePreset(juce::Random& random){
+    auto preset=presets[initProgram].values;
+    auto range=[&random](float lo,float hi){return lo+(hi-lo)*random.nextFloat();};
+    struct Effect {
+        int amount,tone,movement,power;
+        float maximum,toneMin,toneMax,movementMin,movementMax;
+    };
+    constexpr std::array<Effect,7> effects{{
+        {0,1,2,34,.55f,.27f,.78f,.25f,.70f},
+        {3,4,5,35,.64f,180,1000,.20f,.85f},
+        {6,7,8,36,.52f,40,160,.18f,.72f},
+        {9,10,11,37,.48f,.45f,2.2f,.21f,.66f},
+        {20,21,22,38,.60f,.25f,.77f,.50f,.90f},
+        {25,26,27,28,.52f,.29f,.76f,.20f,.65f},
+        {29,30,31,32,.52f,.31f,.71f,.35f,.65f}
+    }};
+    for(const auto& effect:effects)preset[effect.power]=0;
+    auto shape=[&](int index,float scale){
+        const auto& effect=effects[std::size_t(index)];
+        preset[effect.power]=1;
+        preset[effect.amount]=range(.29f,effect.maximum)*scale;
+        preset[effect.tone]=range(effect.toneMin,effect.toneMax);
+        preset[effect.movement]=range(effect.movementMin,effect.movementMax);
+    };
+    const int count=int(effects.size());
+    const int primary=random.nextInt(count);
+    shape(primary,1.f);
+    if(random.nextBool())shape((primary+1+random.nextInt(count-1))%count,.55f);
+    if(preset[38]!=0){
+        const bool pink=random.nextBool();
+        preset[23]=pink?0.f:1.f;
+        preset[24]=pink?1.f:0.f;
+    }
+    preset[13]=values[13]->load();
+    preset[14]=range(.25f,.58f);
+    preset[18]=values[18]->load();
+    preset[19]=range(0.f,.22f);
+    // Use Init as the host program slot. The project stores the generated settings.
+    currentProgram=initProgram;
+    randomPreset=true;
+    applyPreset(preset);
+    return primary;
 }
 const juce::String EgoNerveProcessor::getProgramName(int index){return index>=0&&index<getNumPrograms()?presets[std::size_t(index)].name:"";}
 void EgoNerveProcessor::getStateInformation(juce::MemoryBlock& destination){
     auto snapshot=state.copyState();fixedMixState(snapshot);snapshot.setProperty("program",currentProgram.load(),nullptr);
+    snapshot.setProperty("randomPreset",randomPreset.load(),nullptr);
     if(auto xml=snapshot.createXml())copyXmlToBinary(*xml,destination);
 }
 void EgoNerveProcessor::setStateInformation(const void* data,int size){
@@ -249,7 +329,9 @@ void EgoNerveProcessor::setStateInformation(const void* data,int size){
             if(i==39)value=0; // A pre-0.7.3 project keeps broadband noise.
             parameter.setProperty("value",value,nullptr);snapshot.addChild(parameter,-1,nullptr);
         }
-        currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));state.replaceState(snapshot);
+        currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));
+        randomPreset=bool(snapshot.getProperty("randomPreset",false));
+        state.replaceState(snapshot);
     }
 }
 juce::AudioProcessorEditor* EgoNerveProcessor::createEditor(){return new EgoNerveEditor(*this);}

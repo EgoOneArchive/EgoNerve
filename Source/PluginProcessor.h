@@ -7,9 +7,10 @@
 class EgoNerveProcessor final:public juce::AudioProcessor {
 public:
     static constexpr int parameterCount=40;
+    static constexpr int factoryProgramCount=24;
     struct Preset {const char* name;std::array<float,parameterCount> values;};
     static const std::array<const char*,parameterCount> parameterIds;
-    static const std::array<Preset,18> presets;
+    static const std::array<Preset,factoryProgramCount> presets;
     static constexpr int spectrumBins=96;
     std::array<std::atomic<float>,spectrumBins> spectrumIn,spectrumOut;
     std::atomic<int> analysisUsers{0};
@@ -31,6 +32,8 @@ public:
     int getCurrentProgram() override{return currentProgram.load();}
     void setCurrentProgram(int) override;
     const juce::String getProgramName(int) override;
+    int randomizePreset(juce::Random&);
+    bool isRandomPreset() const{return randomPreset.load();}
     void changeProgramName(int,const juce::String&) override{}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
@@ -42,10 +45,12 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     nerve::RackParameters settings() const;
+    void applyPreset(const std::array<float,parameterCount>&);
     void render(juce::AudioBuffer<float>&,bool hostBypass);
     void analyse(float input,float output);
     std::array<std::atomic<float>*,parameterCount> values{};
     std::atomic<int> currentProgram{0};
+    std::atomic<bool> randomPreset{false};
     std::unique_ptr<nerve::TextureRack> rack;
     std::array<float,1024> scratch{},processed{};
     double hostDryMix=0,bypassFollow=0;

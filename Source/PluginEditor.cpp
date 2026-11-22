@@ -134,11 +134,16 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
     for(int layer=4;layer<7;++layer)for(int k=0;k<3;++k){const auto index=std::size_t(layerKnobs[std::size_t(layer)][std::size_t(k)]),name=std::size_t((layer-4)*3+k);knobs[index]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[index],extraNames[name],extraTips[name]);addAndMakeVisible(*knobs[index]);}
     for(int i=0;i<int(layers.size());++i){layers[std::size_t(i)]=std::make_unique<Layer>(p,look,i);layers[std::size_t(i)]->onClick=[this,i]{selectLayer(i);};addAndMakeVisible(*layers[std::size_t(i)]);}
     for(int i=0;i<p.getNumPrograms();++i)presets.addItem(p.getProgramName(i),i+1);
-    presets.setSelectedId(p.getCurrentProgram()+1,juce::dontSendNotification);presets.onChange=[this]{if(presets.getSelectedId()>0)processor.setCurrentProgram(presets.getSelectedId()-1);};
+    presets.setTextWhenNothingSelected("Random preset");
+    syncPresetSelection();
+    presets.onChange=[this]{if(presets.getSelectedId()>0)processor.setCurrentProgram(presets.getSelectedId()-1);};
     previous.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+processor.getNumPrograms()-1)%processor.getNumPrograms());};
     next.onClick=[this]{processor.setCurrentProgram((processor.getCurrentProgram()+1)%processor.getNumPrograms());};
-    activation.onClick=[this]{showActivation();};activation.setButtonText(processor.license.allowed()?"LICENSED":"ACTIVATE");addAndMakeVisible(activation);
-    for(auto* c:std::array<juce::Component*,13>{&presets,&previous,&next,&sync,&hold,&bass,&bypass,&whiteNoise,&pinkNoise,&scrapeOn,&driveOn,&driveBass,&noisePitch})addAndMakeVisible(c);
+    random.onClick=[this]{selectLayer(processor.randomizePreset(juce::Random::getSystemRandom()));syncPresetSelection();};
+    random.setTooltip("Generate new settings for one or two effects.");
+    activation.onClick=[this]{showActivation();};
+    activation.setTooltip(processor.license.status());
+    for(auto* c:std::array<juce::Component*,15>{&presets,&previous,&next,&random,&activation,&sync,&hold,&bass,&bypass,&whiteNoise,&pinkNoise,&scrapeOn,&driveOn,&driveBass,&noisePitch})addAndMakeVisible(c);
     buttons[0]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"sync",sync);buttons[1]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",hold);
     buttons[2]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"protect",bass);buttons[3]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
     buttons[4]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"whiteNoise",whiteNoise);buttons[5]=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"pinkNoise",pinkNoise);
@@ -179,7 +184,8 @@ void EgoNerveEditor::mouseDown(const juce::MouseEvent& event){if(titleArea.conta
 void EgoNerveEditor::mouseMove(const juce::MouseEvent& event){setMouseCursor(titleArea.contains(event.getPosition())?juce::MouseCursor::PointingHandCursor:juce::MouseCursor::NormalCursor);}
 void EgoNerveEditor::resized(){
     titleArea={18,13,270,66};presets.setBounds(getWidth()-378,27,252,31);previous.setBounds(getWidth()-118,27,32,31);next.setBounds(getWidth()-80,27,32,31);
-    activation.setBounds(getWidth()-512,27,120,31);
+    random.setBounds(getWidth()-486,27,96,31);
+    activation.setBounds(getWidth()-174,getHeight()-27,84,22);
     const int margin=18,left=208,gap=18,x=margin+left+gap,width=getWidth()-x-margin;
     const int tabGap=6,tabHeight=(getHeight()-284-tabGap*6)/7;
     for(int i=0;i<int(layers.size());++i)layers[std::size_t(i)]->setBounds(margin,106+i*(tabHeight+tabGap),left,tabHeight);
@@ -253,7 +259,6 @@ void EgoNerveEditor::drawSource(juce::Graphics& g){
 void EgoNerveEditor::paint(juce::Graphics& g){
     g.fillAll(look.bg);g.setColour(look.accent);g.fillRect(18,26,8,21);g.setColour(look.text);g.setFont(juce::FontOptions("Segoe UI",25,juce::Font::bold));g.drawText("EGO NERVE",35,18,235,38,juce::Justification::centredLeft);
     g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",9,juce::Font::plain));g.drawText(juce::String(nerveui::palette(theme).name)+" / click EGO NERVE to change colour",35,62,420,18,juce::Justification::centredLeft);
-    g.drawText("V" JucePlugin_VersionString,getWidth()-180,68,145,18,juce::Justification::centredRight);
     drawSource(g);panel(g,controlArea,look);g.setColour(look.accent);g.setFont(juce::FontOptions("Consolas",14,juce::Font::bold));g.drawText(titles[std::size_t(selected)],controlArea.getX()+20,controlArea.getY()+13,230,23,juce::Justification::centredLeft);
     if(selected==noiseLayer){
         const auto pitchBox=noisePitchArea.toFloat().reduced(.5f);
@@ -274,7 +279,10 @@ void EgoNerveEditor::paint(juce::Graphics& g){
     g.setColour(look.accent);g.drawText(juce::String(juce::roundToInt(life.getValue()*100))+"%",158,getHeight()-166,68,18,juce::Justification::centredRight);
     g.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));g.drawText("MIX 100%",18,getHeight()-119,208,25,juce::Justification::centredLeft);
     g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText("Control each layer with Amount",18,getHeight()-90,208,22,juce::Justification::centredLeft);
-    g.drawText(processor.license.allowed()?"EgoNerve / texture, noise and saturation":"ACTIVATE TO ENABLE EFFECT / original audio passes through",18,getHeight()-22,700,15,juce::Justification::centredLeft);
+    if(!processor.license.allowed())
+        g.drawText("Open LICENSE to activate EgoNerve",18,getHeight()-24,480,16,juce::Justification::centredLeft);
+    g.setFont(juce::FontOptions("Consolas",12,juce::Font::plain));
+    g.drawText("v" JucePlugin_VersionString,getWidth()-84,getHeight()-27,66,22,juce::Justification::centredRight);
 }
 void EgoNerveEditor::showActivation(){
     if(activationDialog){activationDialog->toFront(true);return;}
@@ -305,9 +313,15 @@ void EgoNerveEditor::updateNoisePitchReadout(){
     noisePitchReadout.setColour(juce::Label::textColourId, displayedNoisePitch > 0.f ? look.accent2 : look.dim);
     noisePitchReadout.setText(value, juce::dontSendNotification);
 }
+void EgoNerveEditor::syncPresetSelection(){
+    const int selectedId=processor.isRandomPreset()?0:processor.getCurrentProgram()+1;
+    if(selectedId==lastPreset)return;
+    lastPreset=selectedId;
+    presets.setSelectedId(selectedId,juce::dontSendNotification);
+}
 void EgoNerveEditor::timerCallback(){
-    activation.setButtonText(processor.license.allowed()?"LICENSED":"ACTIVATE");activation.setTooltip(processor.license.status());
-    const int program=processor.getCurrentProgram();if(program!=lastPreset){lastPreset=program;presets.setSelectedId(program+1,juce::dontSendNotification);}
+    activation.setTooltip(processor.license.status());
+    syncPresetSelection();
     inMeter=std::max(processor.inputPeak.load(),inMeter*.87f);outMeter=std::max(processor.outputPeak.load(),outMeter*.87f);
     if(inMeter>.001f)pulse=std::fmod(pulse+.025f,1.f);else pulse*=.92f;
     for(std::size_t i=0;i<layers.size();++i){

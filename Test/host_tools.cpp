@@ -35,14 +35,21 @@ void runRender(juce::AudioPluginInstance& plugin,const juce::File& input,const j
     write(output,audio,rate);std::cout<<"Rendered VST3 program "<<program<<", "<<frames<<" frames\n";
 }
 void verify(juce::AudioPluginInstance& plugin){
-    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==18,"Factory programs missing");
+    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==24,"Factory programs missing");
     require(plugin.getTotalNumInputChannels()==2&&plugin.getTotalNumOutputChannels()==2,"Stereo bus mismatch");
+    juce::AudioProcessorParameter* output=nullptr;
+    for(auto* parameter:plugin.getParameters())if(parameter->getName(64)=="Output"){output=parameter;break;}
+    require(output!=nullptr,"Output parameter missing");
+    const float unity=output->getValueForText("0 dB");
+    require(std::abs(output->getDefaultValue()-unity)<1e-6f&&std::abs(output->getValue()-unity)<1e-6f,
+            "A fresh instance does not start at 0 dB");
     for(int program=0;program<plugin.getNumPrograms();++program){
         plugin.setCurrentProgram(program);plugin.prepareToPlay(48000,256);
         juce::AudioBuffer<float> buffer(2,256);juce::MidiBuffer midi;double difference=0,peak=0;
         // VST3 controller changes arrive at the audio processor in process().
         // Let the documented smoothing settle before testing a static program.
         for(int block=0;block<90;++block){buffer.clear();plugin.processBlock(buffer,midi);}
+        require(std::abs(output->getValue()-unity)<1e-6f,"Factory preset changes Output from 0 dB");
         for(int block=0;block<220;++block){
             std::array<float,256> dry{};
             for(int i=0;i<256;++i){const int index=block*256+i;dry[std::size_t(i)]=index<24000?float(.16*std::sin(juce::MathConstants<double>::twoPi*1000*index/48000.0)):0;for(int ch=0;ch<2;++ch)buffer.setSample(ch,i,dry[std::size_t(i)]);}

@@ -1,4 +1,4 @@
-# EgoNerve 0.7.4 — texture, noise and saturation
+# EgoNerve 0.7.5 — texture, noise and saturation
 
 Windows x64 VST3 with a serial signal path: Nerve → Metal → Scatter → Memory → Scrape → Overdrive → Noise. Each stage processes the sound from the preceding stage. Master Mix is fixed at 100% and each Amount controls its stage. Keep Attack and bypass can bring back the original signal at the output. Parameter IDs and preset slots are unchanged; enabled effects in older projects will sound different.
 
@@ -8,7 +8,7 @@ Life adds slowly changing, attack-reactive gestures to the roughness focus, meta
 
 The editor uses the EgoAir/EgoGen palette and control style: left layer selection, live spectrum, detail controls and 11 colour themes. Clicking EGO NERVE cycles themes and saves the choice in the plugin's own application-data folder. Colour changes do not affect audio settings.
 
-Eighteen programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output remains a manual gain trim. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
+Twenty-four programs, mono/stereo, project parameter state, bass/attack protection and output meters are included. Output starts at 0 dB in new instances and factory presets. Projects restore their saved Output. Noise, Scrape and Drive each have Bass and Melody presets. RANDOM generates new settings for one or two effects and keeps the current Output trim. LICENSE opens activation beside the version in the lower right. Audition exports are level-matched separately. Hold and grain history are not saved audio recordings in the project; parameters are saved.
 
 Every left-hand stage has a separate automatable ON/OFF button. Power fades the stage without changing Amount, tone or noise-type choices. Power states are saved in the project. Turning Memory off also stops its Hold from requesting an unlimited host tail.
 
