@@ -8,9 +8,7 @@
  #endif
  #include <windows.h>
  #include <dpapi.h>
- #if defined(_MSC_VER)
-  #pragma comment(lib,"Crypt32.lib")
- #endif
+ #include "ProtectedApi.h"
 #endif
 
 namespace egonerve {
@@ -131,38 +129,42 @@ private:
         HANDLE handle=nullptr;bool held=false;
         explicit Guard(const juce::File& file){
             const auto path=file.getFullPathName().toLowerCase();
-            const auto name=juce::String("Local\\EgoNerveClock_")+juce::SHA256(path.toRawUTF8(),std::size_t(path.getNumBytesAsUTF8())).toHexString();
+            const auto name=juce::String(EGO_OBF("Local\\EgoNerveClock_"))+juce::SHA256(path.toRawUTF8(),std::size_t(path.getNumBytesAsUTF8())).toHexString();
             handle=CreateMutexW(nullptr,FALSE,name.toWideCharPointer());
             if(handle){const auto result=WaitForSingleObject(handle,5000);held=result==WAIT_OBJECT_0||result==WAIT_ABANDONED;}
         }
         ~Guard(){if(held)ReleaseMutex(handle);if(handle)CloseHandle(handle);}
         explicit operator bool() const {return held;}
     };
-    juce::MemoryBlock entropy() const {const auto text=juce::String("EgoNerve-clock-v1|")+device;return juce::SHA256(text.toRawUTF8(),std::size_t(text.getNumBytesAsUTF8())).getRawData();}
+    juce::MemoryBlock entropy() const {const auto text=juce::String(EGO_OBF("EgoNerve-clock-v1|"))+device;return juce::SHA256(text.toRawUTF8(),std::size_t(text.getNumBytesAsUTF8())).getRawData();}
     Result loadUnlocked(juce::int64& floor) const {
         floor=0;if(!file.exists())return Result::missing;
         if(!file.existsAsFile()||file.getSize()<=0||file.getSize()>4096||device.isEmpty())return Result::invalid;
         juce::MemoryBlock sealed;if(!file.loadFileAsData(sealed)||sealed.getSize()>4096)return Result::ioFailure;
         const auto ent=entropy();DATA_BLOB input{DWORD(sealed.getSize()),static_cast<BYTE*>(sealed.getData())};
         DATA_BLOB additional{DWORD(ent.getSize()),const_cast<BYTE*>(static_cast<const BYTE*>(ent.getData()))},plain{};
-        if(!CryptUnprotectData(&input,nullptr,&additional,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&plain))return Result::invalid;
+        using UnprotectFn=BOOL(WINAPI*)(DATA_BLOB*,LPWSTR*,DATA_BLOB*,PVOID,CRYPTPROTECT_PROMPTSTRUCT*,DWORD,DATA_BLOB*);
+        const auto unprotect=(UnprotectFn)prot::resolve(EGO_OBF("crypt32.dll"),EGO_OBF("CryptUnprotectData"));
+        if(!unprotect||!unprotect(&input,nullptr,&additional,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&plain))return Result::invalid;
         const auto data=juce::String::fromUTF8(reinterpret_cast<const char*>(plain.pbData),int(plain.cbData));
         SecureZeroMemory(plain.pbData,plain.cbData);LocalFree(plain.pbData);
         const auto parsed=juce::JSON::parse(data);
-        if(!parsed.isObject()||!parsed["product"].isString()||parsed["product"].toString()!="egonerve"
-            ||!parsed["device"].isString()||parsed["device"].toString()!=device
-            ||!(parsed["version"].isInt()||parsed["version"].isInt64())||int(parsed["version"])!=1
-            ||!(parsed["utc"].isInt64()||parsed["utc"].isInt()))return Result::invalid;
-        const auto value=juce::int64(parsed["utc"]);if(!sane(value))return Result::invalid;floor=value;return Result::ok;
+        if(!parsed.isObject()||!parsed[EGO_ID("product")].isString()||parsed[EGO_ID("product")].toString()!=EGO_OBF("egonerve")
+            ||!parsed[EGO_ID("device")].isString()||parsed[EGO_ID("device")].toString()!=device
+            ||!(parsed[EGO_ID("version")].isInt()||parsed[EGO_ID("version")].isInt64())||int(parsed[EGO_ID("version")])!=1
+            ||!(parsed[EGO_ID("utc")].isInt64()||parsed[EGO_ID("utc")].isInt()))return Result::invalid;
+        const auto value=juce::int64(parsed[EGO_ID("utc")]);if(!sane(value))return Result::invalid;floor=value;return Result::ok;
     }
     Result saveUnlocked(juce::int64 floor) const {
         if(!sane(floor)||device.isEmpty())return Result::invalid;
-        auto* object=new juce::DynamicObject();object->setProperty("product","egonerve");object->setProperty("device",device);
-        object->setProperty("version",1);object->setProperty("utc",floor);
+        auto* object=new juce::DynamicObject();object->setProperty(EGO_OBF("product"),EGO_OBF("egonerve"));object->setProperty(EGO_OBF("device"),device);
+        object->setProperty(EGO_OBF("version"),1);object->setProperty(EGO_OBF("utc"),floor);
         const auto text=juce::JSON::toString(juce::var(object),true);const auto ent=entropy();
         DATA_BLOB input{DWORD(text.getNumBytesAsUTF8()),reinterpret_cast<BYTE*>(const_cast<char*>(text.toRawUTF8()))};
         DATA_BLOB additional{DWORD(ent.getSize()),const_cast<BYTE*>(static_cast<const BYTE*>(ent.getData()))},sealed{};
-        if(!CryptProtectData(&input,L"EgoNerve clock checkpoint",&additional,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&sealed))return Result::ioFailure;
+        using ProtectFn=BOOL(WINAPI*)(DATA_BLOB*,LPCWSTR,DATA_BLOB*,PVOID,CRYPTPROTECT_PROMPTSTRUCT*,DWORD,DATA_BLOB*);
+        const auto protect=(ProtectFn)prot::resolve(EGO_OBF("crypt32.dll"),EGO_OBF("CryptProtectData"));
+        if(!protect||!protect(&input,L"EgoNerve clock checkpoint",&additional,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&sealed))return Result::ioFailure;
         const bool saved=file.getParentDirectory().createDirectory()&&file.replaceWithData(sealed.pbData,sealed.cbData);
         LocalFree(sealed.pbData);return saved?Result::ok:Result::ioFailure;
     }

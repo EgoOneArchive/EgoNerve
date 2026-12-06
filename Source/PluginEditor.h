@@ -52,7 +52,7 @@ private:
     NerveLook look;
     juce::ComboBox presets;
     juce::TextButton previous{"<"},next{">"},random{"RANDOM"};
-    juce::TextButton activation{"LICENSE"};
+    juce::TextButton activation{EGO_OBF("LICENSE")};
     juce::ToggleButton sync{"SYNC"},hold{"HOLD"},bass{"KEEP BASS"},bypass{"BYPASS"};
     juce::ToggleButton whiteNoise{"WHITE"},pinkNoise{"PINK"},scrapeOn{"ENABLE"},driveOn{"ENABLE"},driveBass{"BASS MODE"};
     juce::ToggleButton noisePitch{"PITCH"};

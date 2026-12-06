@@ -141,7 +141,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     return result;
 }
 EgoNerveProcessor::EgoNerveProcessor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
-    .withOutput("Output",juce::AudioChannelSet::stereo(),true)),state(*this,nullptr,"EgoNerve",layout()){
+    .withOutput("Output",juce::AudioChannelSet::stereo(),true)),state(*this,nullptr,EGO_OBF("EgoNerve"),layout()){
     for(std::size_t i=0;i<values.size();++i)values[i]=state.getRawParameterValue(parameterIds[i]);
     for(auto& value:activity)value=0;
     for(auto& value:spectrumIn)value=-96;for(auto& value:spectrumOut)value=-96;

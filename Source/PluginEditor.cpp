@@ -280,20 +280,20 @@ void EgoNerveEditor::paint(juce::Graphics& g){
     g.setFont(juce::FontOptions("Consolas",12,juce::Font::bold));g.drawText("MIX 100%",18,getHeight()-119,208,25,juce::Justification::centredLeft);
     g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText("Control each layer with Amount",18,getHeight()-90,208,22,juce::Justification::centredLeft);
     if(!processor.license.allowed())
-        g.drawText("Open LICENSE to activate EgoNerve",18,getHeight()-24,480,16,juce::Justification::centredLeft);
+        g.drawText(EGO_OBF("Open LICENSE to activate EgoNerve"),18,getHeight()-24,480,16,juce::Justification::centredLeft);
     g.setFont(juce::FontOptions("Consolas",12,juce::Font::plain));
     g.drawText("v" JucePlugin_VersionString,getWidth()-84,getHeight()-27,66,22,juce::Justification::centredRight);
 }
 void EgoNerveEditor::showActivation(){
     if(activationDialog){activationDialog->toFront(true);return;}
-    activationDialog=std::make_unique<juce::AlertWindow>("EgoNerve activation",processor.license.status()+"\nGet your EgoNerve key in your account at ego-one.ru.",juce::MessageBoxIconType::InfoIcon);
+    activationDialog=std::make_unique<juce::AlertWindow>(EGO_OBF("EgoNerve activation"),processor.license.status()+EGO_OBF("\nGet your EgoNerve key in your account at ego-one.ru."),juce::MessageBoxIconType::InfoIcon);
     auto* dialog=activationDialog.get();
-    dialog->addTextEditor("key",{},"Licence key",true);dialog->addButton("Activate",1);dialog->addButton("Website",2);dialog->addButton("Close",0);
+    dialog->addTextEditor(EGO_OBF("key"),{},EGO_OBF("Licence key"),true);dialog->addButton(EGO_OBF("Activate"),1);dialog->addButton("Website",2);dialog->addButton("Close",0);
     auto safe=juce::Component::SafePointer<EgoNerveEditor>(this);
     dialog->enterModalState(true,juce::ModalCallbackFunction::create([safe,dialog](int result){
         if(!safe||safe->activationDialog.get()!=dialog)return;
-        if(result==1)safe->processor.license.activate(dialog->getTextEditorContents("key"));
-        if(result==2)juce::URL("https://ego-one.ru/account").launchInDefaultBrowser();
+        if(result==1)safe->processor.license.activate(dialog->getTextEditorContents(EGO_OBF("key")));
+        if(result==2)juce::URL(EGO_OBF("https://ego-one.ru/account")).launchInDefaultBrowser();
         safe->activationDialog.reset();
     }),false);
 }

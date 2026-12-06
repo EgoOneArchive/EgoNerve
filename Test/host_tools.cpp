@@ -96,10 +96,21 @@ void verify(juce::AudioPluginInstance& plugin){
     std::cout<<"VST3 state, smooth host bypass and unlimited Hold tail verified\n";
 }
 }
+void smoke(juce::AudioPluginInstance& plugin){
+    plugin.prepareToPlay(48000,256);
+    juce::AudioBuffer<float> audio(2,256);audio.clear();juce::MidiBuffer midi;
+    midi.addEvent(juce::MidiMessage::noteOn(1,60,.8f),0);
+    plugin.processBlock(audio,midi);
+    for(int ch=0;ch<2;++ch)for(int i=0;i<256;++i)require(std::isfinite(audio.getSample(ch,i)),"VST3 smoke audio is non-finite");
+    std::unique_ptr<juce::AudioProcessorEditor> editor(plugin.createEditorIfNeeded());
+    require(editor!=nullptr&&editor->getWidth()>0&&editor->getHeight()>0,"VST3 editor creation failed");
+    std::cout<<"VST3 smoke passed: "<<plugin.getName()<<", editor "<<editor->getWidth()<<"x"<<editor->getHeight()<<"\n";
+}
 int main(int argc,char** argv){juce::ScopedJuceInitialiser_GUI initialize;try{
-    require(argc>=3,"Use --verify <VST3> or --render <VST3> <input> <output> <program> [tail]");
+    require(argc>=3,"Use --smoke <VST3>, --verify <VST3> or --render <VST3> <input> <output> <program> [tail]");
     const juce::String command(argv[1]);auto plugin=load(juce::String::fromUTF8(argv[2]));
-    if(command=="--verify")verify(*plugin);
+    if(command=="--smoke")smoke(*plugin);
+    else if(command=="--verify")verify(*plugin);
     else if(command=="--render"){
         require(argc>=6,"Render arguments missing");juce::StringArray overrides;for(int i=7;i<argc;++i)overrides.add(juce::String::fromUTF8(argv[i]));
         runRender(*plugin,juce::File(juce::String::fromUTF8(argv[3])),juce::File(juce::String::fromUTF8(argv[4])),std::stoi(argv[5]),argc>=7?std::stod(argv[6]):3,overrides);

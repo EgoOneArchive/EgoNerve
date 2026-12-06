@@ -33,11 +33,12 @@ juce_add_plugin(EgoNerve
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES Fx Modulation Distortion)
 target_sources(EgoNerve PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp Source/Theme.cpp)
-target_compile_definitions(EgoNerve PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_compile_definitions(EgoNerve PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 EGO_VMP_MARKERS=1)
 target_link_libraries(EgoNerve PRIVATE EgoNerveRecordings juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_cryptography juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 if(MSVC)
     target_compile_options(EgoNerve PRIVATE /utf-8)
+    target_link_directories(EgoNerve PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 endif()
 
 add_library(EgoNerveRack SHARED Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp)

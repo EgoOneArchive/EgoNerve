@@ -23,7 +23,7 @@ public:
     using AudioProcessor::processBlock;
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override{return true;}
-    const juce::String getName() const override{return "EgoNerve";}
+    const juce::String getName() const override{return EGO_OBF("EgoNerve");}
     bool acceptsMidi() const override{return false;}
     bool producesMidi() const override{return false;}
     bool isMidiEffect() const override{return false;}
