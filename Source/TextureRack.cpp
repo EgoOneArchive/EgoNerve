@@ -35,7 +35,7 @@ double TextureRack::MetalCarrier::tick(double smoothing){
     return value*weight;
 }
 
-TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),extraEffects(sampleRate),recordings(natural::library()){
+TextureRack::TextureRack(double sampleRate):rate(sampleRate),nerveEngine(sampleRate),extraEffects(sampleRate),wornEffects(sampleRate),recordings(natural::library()){
     // Forward grains only. At 40 BPM, octave-up playback needs 1.5 s history.
     delay.resize(std::size_t(rate*2.2)+8);
     smooth=1-std::exp(-1/(rate*0.020));
@@ -51,6 +51,7 @@ void TextureRack::reset(){
     nerveEngine.setParameters({target.nerve,target.character,target.focus,0});nerveEngine.reset();
     auto extra=target.extra;extra.whiteNoise=extra.whiteNoise&&target.noiseOn;extra.pinkNoise=extra.pinkNoise&&target.noiseOn;
     extraEffects.setParameters(extra);extraEffects.reset();
+    wornEffects.setParameters(target.worn);wornEffects.reset();
     layerPower={target.nerveOn?1.f:0.f,target.metalOn?1.f:0.f,target.scatterOn?1.f:0.f,target.memoryOn?1.f:0.f};
     for(auto& f:postHighpass)f.clear();metalOversampling.reset();
     metalCarriers={};
@@ -73,6 +74,7 @@ void TextureRack::setParameters(RackParameters p,double tempo){
     auto extra=p.extra;extra.whiteNoise=extra.whiteNoise&&p.noiseOn;extra.pinkNoise=extra.pinkNoise&&p.noiseOn;
     extraEffects.setParameters(extra);
     target=p;bpm=std::isfinite(tempo)?std::clamp(tempo,40.0,300.0):132;
+    wornEffects.setParameters(p.worn);
 }
 void TextureRack::newLifeGesture(){
     // Keep this stream separate: Life=0 must not alter existing grain choices.
@@ -308,6 +310,7 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
         }
         coreWasActive=coreActive;
 
+        signal=wornEffects.process(signal,dry);
         const auto transformed=extraEffects.process(signal,dry);
         const double amount=double(current.mix)*(1-current.attack*(1-attackGate));
         const double gain=std::pow(10.0,current.outputDb/20.0);
@@ -321,6 +324,8 @@ void TextureRack::process(const float* input,float* output,std::size_t frames){
     for(std::size_t i=0;i<activitySum.size();++i)lastActivity[i]=frames?float(std::sqrt(activitySum[i]/(frames*2))):0;
     const auto extraActivity=extraEffects.activity();
     for(std::size_t i=0;i<extraActivity.size();++i)lastActivity[4+i]=extraActivity[i]*current.mix;
+    const auto wornActivity=wornEffects.activity();
+    for(std::size_t i=0;i<wornActivity.size();++i)lastActivity[7+i]=wornActivity[i]*current.mix;
 }
 }
 
@@ -328,7 +333,7 @@ void* nerve_rack_create(double rate){try{return new nerve::TextureRack(rate);}ca
 void nerve_rack_destroy(void* rack){delete static_cast<nerve::TextureRack*>(rack);}
 void nerve_rack_reset(void* rack){if(rack)static_cast<nerve::TextureRack*>(rack)->reset();}
 void nerve_rack_set(void* rack,const float* v,int count,double bpm){
-    if(!rack||!v||(count!=19&&count!=20&&count!=34&&count!=39&&count!=40))return;
+    if(!rack||!v||(count!=19&&count!=20&&count!=34&&count!=39&&count!=40&&count!=48))return;
     nerve::RackParameters p;p.nerve=v[0];p.character=v[1];p.focus=v[2];p.metal=v[3];p.tune=v[4];p.material=v[5];
     p.scatter=v[6];p.grainMs=v[7];p.motion=v[8];p.shadow=v[9];p.decay=v[10];p.smear=v[11];p.mix=v[12];p.outputDb=v[13];
     p.attack=v[14];p.protect=v[15];p.sync=v[16]>=0.5f;p.freeze=v[17]>=0.5f;p.bypass=v[18]>=0.5f;
@@ -339,7 +344,11 @@ void nerve_rack_set(void* rack,const float* v,int count,double bpm){
         p.extra.drive=v[29];p.extra.driveTone=v[30];p.extra.driveBias=v[31];p.extra.driveOn=v[32]>=.5f;p.extra.driveBass=v[33]>=.5f;
     }
     if(count>=39){p.nerveOn=v[34]>=.5f;p.metalOn=v[35]>=.5f;p.scatterOn=v[36]>=.5f;p.memoryOn=v[37]>=.5f;p.noiseOn=v[38]>=.5f;}
-    if(count==40)p.extra.noisePitch=v[39]>=.5f;
+    if(count>=40)p.extra.noisePitch=v[39]>=.5f;
+    if(count==48){
+        p.worn.warp=v[40];p.worn.warpRate=v[41];p.worn.warpWear=v[42];p.worn.warpOn=v[43]>=.5f;
+        p.worn.circuit=v[44];p.worn.circuitTone=v[45];p.worn.circuitChaos=v[46];p.worn.circuitOn=v[47]>=.5f;
+    }
     static_cast<nerve::TextureRack*>(rack)->setParameters(p,bpm);
 }
 void nerve_rack_process(void* rack,const float* input,float* output,int frames){if(rack&&input&&output&&frames>0)static_cast<nerve::TextureRack*>(rack)->process(input,output,std::size_t(frames));}

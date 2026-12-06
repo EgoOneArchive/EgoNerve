@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EgoNerve VERSION 0.7.5 LANGUAGES C CXX)
+project(EgoNerve VERSION 0.8.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -15,6 +15,12 @@ add_executable(EgoNerveCoreTests Test/core_tests.cpp Source/NerveCore.cpp)
 target_include_directories(EgoNerveCoreTests PRIVATE Source)
 include(CTest)
 add_test(NAME EgoNerveCoreTests COMMAND EgoNerveCoreTests)
+add_executable(EgoNerveWornTests Test/worn_tests.cpp Source/WornEffects.cpp)
+target_include_directories(EgoNerveWornTests PRIVATE Source)
+if(MSVC)
+    target_compile_options(EgoNerveWornTests PRIVATE /W4 /utf-8)
+endif()
+add_test(NAME EgoNerveWornTests COMMAND EgoNerveWornTests)
 
 set(JUCE_PATH "C:/Users/nnull/dev/JUCE" CACHE PATH "JUCE source tree")
 add_subdirectory(${JUCE_PATH} JUCE EXCLUDE_FROM_ALL)
@@ -32,7 +38,7 @@ juce_add_plugin(EgoNerve
     COPY_PLUGIN_AFTER_BUILD FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES Fx Modulation Distortion)
-target_sources(EgoNerve PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp Source/Theme.cpp)
+target_sources(EgoNerve PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/WornEffects.cpp Source/NaturalRecordings.cpp Source/Theme.cpp)
 target_compile_definitions(EgoNerve PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 EGO_VMP_MARKERS=1)
 target_link_libraries(EgoNerve PRIVATE EgoNerveRecordings juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_cryptography juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)

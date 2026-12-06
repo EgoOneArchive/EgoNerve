@@ -59,8 +59,8 @@ private:
     juce::Label noisePitchReadout;
     juce::Slider life;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lifeAttachment;
-    std::array<std::unique_ptr<Knob>,34> knobs;
-    std::array<std::unique_ptr<Layer>,7> layers;
+    std::array<std::unique_ptr<Knob>,40> knobs;
+    std::array<std::unique_ptr<Layer>,9> layers;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>,10> buttons;
     juce::TooltipWindow tooltip{this,500};
     juce::Rectangle<int> sourceArea,controlArea,globalArea,titleArea,noisePitchArea;

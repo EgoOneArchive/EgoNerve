@@ -2,6 +2,7 @@
 #include "NerveCore.h"
 #include "NaturalRecordings.h"
 #include "ExtraEffects.h"
+#include "WornEffects.h"
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <cstdint>
@@ -19,6 +20,7 @@ struct RackParameters {
     float life=0;
     ExtraParameters extra;
     bool nerveOn=true,metalOn=true,scatterOn=true,memoryOn=true,noiseOn=true;
+    WornParameters worn;
 };
 
 class TextureRack {
@@ -27,7 +29,7 @@ public:
     void reset();
     void setParameters(RackParameters,double bpm=132);
     void process(const float* input,float* output,std::size_t frames);
-    std::array<float,7> activity() const {return lastActivity;}
+    std::array<float,9> activity() const {return lastActivity;}
     float noisePitchHz() const noexcept {return extraEffects.noisePitchHz();}
 private:
     struct Filter {
@@ -55,6 +57,7 @@ private:
     double rate=48000,bpm=132,smooth=0;
     Engine nerveEngine;
     ExtraEffects extraEffects;
+    WornEffects wornEffects;
     const natural::Library& recordings;
     RackParameters target,current;
     std::array<float,4> layerPower{1,1,1,1};
@@ -85,7 +88,7 @@ private:
     int historyPosition=0,overlapPosition=0,hop=0;
     bool spectralValid=false;
     std::size_t spectralSamples=0;
-    std::array<float,7> lastActivity{};
+    std::array<float,9> lastActivity{};
 };
 }
 

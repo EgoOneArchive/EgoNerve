@@ -1,9 +1,9 @@
 {
-  "version": "0.7.5",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.7.5.zip",
-  "sha256": "06ed437bf607f1a15cba0d4503db511fd6903370b3954ffa76c993a6fe42f302",
-  "vst3_sha256": "143d106649ef7152ec88282b98f2342f59b8669b410bc63410ac11b49c7bde02",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.7.5",
+  "version": "0.8.0",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.8.0.zip",
+  "sha256": "3950ca6747c7c298b821763dbe80d2cc625d656e576f870441125e202667308e",
+  "vst3_sha256": "759c4a19c0b26b41476e18ac0f6e7965bcff913e6901ac42e77794bc55825cbe",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.8.0",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
   "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.5-20261122-125057-332e2f95",
@@ -31,7 +31,8 @@
     "pitch_range": "All MIDI 0?127 at 48 kHz, octave sweep and endpoints at 32/44.1/96 kHz, quiet C0, continuous off-grid pitch and legato in both directions.",
     "real_serum_vst3": "Matched dry, 0.7.3 and 0.7.4 renders using all seven sections and actual Serum 2 EDM Lead and Glitchcore Pluck.",
     "preset_renders": "Six final factory presets rendered on actual Serum 2 bass and lead, plus 55 Hz fundamental checks",
-    "random_preset": "Editor click, differing setting snapshots, nonzero trim preserved and project restore"
+    "random_preset": "Editor click, differing setting snapshots, nonzero trim preserved and project restore",
+    "worn_effects_0.8.0": "WARP/CIRCUIT: 32/48/96 kHz, exact dry/silence, stereo, block invariance; all nine layer powers and protected VST3 host passed"
   },
   "critic": {
     "initial": "C:\\Users\\nnull\\dev\\EgoNerve\\Reviews\\security-audit\\INITIAL_REVIEW.json",
@@ -98,11 +99,11 @@
   },
   "website": {
     "product": "egonerve",
-    "version": "0.7.5",
+    "version": "0.8.0",
     "page": "https://ego-one.ru/product/egonerve",
-    "sha256": "06ed437bf607f1a15cba0d4503db511fd6903370b3954ffa76c993a6fe42f302",
-    "archive": "EgoNerve_0.7.5.zip",
-    "size": 4112363,
+    "sha256": "3950ca6747c7c298b821763dbe80d2cc625d656e576f870441125e202667308e",
+    "archive": "EgoNerve_0.8.0.zip",
+    "size": 6766904,
     "cover": "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
     "screenshots": [
       "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
@@ -189,9 +190,9 @@
     "band_aggregation": "maximum FFT magnitude, interpolated for sub-bin centres",
     "runs_only_with_editor": true
   },
-  "installed_version": "0.7.5",
+  "installed_version": "0.8.0",
   "layer_power": {
-    "sidebar_buttons": 7,
+    "sidebar_buttons": 9,
     "preserves_amount": true,
     "preserves_selected_page": true,
     "host_automatable": true,
@@ -274,5 +275,22 @@
   "plugin_footer": {
     "license_button": "LICENSE",
     "position": "bottom-right before the version"
+  },
+  "worn_effects": {
+    "warp": [
+      "Depth",
+      "Rate",
+      "Wear",
+      "ON/OFF"
+    ],
+    "circuit": [
+      "Amount",
+      "Edge",
+      "Chaos",
+      "ON/OFF"
+    ],
+    "old_project_new_modules": "off",
+    "parameters_appended": 8,
+    "old_parameter_ids_and_order_preserved": true
   }
 }
