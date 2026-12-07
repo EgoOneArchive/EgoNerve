@@ -113,6 +113,8 @@ void percentageFormatting(EgoNerveProcessor& processor){
 }
 constexpr std::array<const char*,10> powerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","warpOn","circuitOn","throatOn"};
 constexpr std::array<const char*,10> amountIds{"nerve","metal","scatter","shadow","noiseLevel","scrape","drive","warp","circuit","throat"};
+constexpr std::array<const char*,8> editorPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","throatOn"};
+constexpr std::array<const char*,8> editorAmountIds{"nerve","metal","scatter","shadow","noiseLevel","scrape","drive","throat"};
 void rackPower(nerve::RackParameters& parameters,int layer,bool on){
     if(layer==0)parameters.nerveOn=on;
     if(layer==1)parameters.metalOn=on;
@@ -336,12 +338,12 @@ void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEdi
     const auto size=editor.getBounds();editor.setSize(960,720);
     require(editor.getWidth()==960&&editor.getHeight()==720,"minimum editor size request is ignored");
     processor.setCurrentProgram(7);for(auto* id:amountIds)set(processor,id,.71f);
-    std::array<juce::Button*,10> layers{};
-    const std::array<juce::String,10> names{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT","THROAT"};
+    std::array<juce::Button*,8> layers{};
+    const std::array<juce::String,8> names{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","THROAT"};
     for(auto* child:editor.getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))for(std::size_t i=0;i<names.size();++i)if(button->getButtonText()==names[i])layers[i]=button;
     for(auto* layer:layers)require(layer!=nullptr,"layer selection card is missing");
-    std::array<bool,10> selection{};for(std::size_t i=0;i<layers.size();++i)selection[i]=layers[i]->getToggleState();
-    for(std::size_t i=0;i<powerIds.size();++i){
+    std::array<bool,8> selection{};for(std::size_t i=0;i<layers.size();++i)selection[i]=layers[i]->getToggleState();
+    for(std::size_t i=0;i<layers.size();++i){
         auto* power=dynamic_cast<juce::Button*>(namedChild(editor,"layer-power-"+juce::String(int(i))));
         require(power&&power->isVisible(),"explicit layer power button is missing");
         const auto bounds=editor.getLocalArea(power,power->getLocalBounds());
@@ -354,13 +356,13 @@ void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEdi
             require(amount->getWidth()==layers[i]->getWidth()-24,"sidebar Amount slider does not have its own full-width row");
         }
         require(amountSliders==1,"layer Amount slider is missing");
-        const bool before=processor.state.getRawParameterValue(powerIds[i])->load()>=.5f;
+        const bool before=processor.state.getRawParameterValue(editorPowerIds[i])->load()>=.5f;
         power->setToggleState(!before,juce::sendNotificationSync);
-        require((processor.state.getRawParameterValue(powerIds[i])->load()>=.5f)==!before,"layer power button does not change the actual host parameter");
-        require(processor.state.getRawParameterValue(amountIds[i])->load()==.71f,"layer power button replaces the amount with a mute value");
+        require((processor.state.getRawParameterValue(editorPowerIds[i])->load()>=.5f)==!before,"layer power button does not change the actual host parameter");
+        require(processor.state.getRawParameterValue(editorAmountIds[i])->load()==.71f,"layer power button replaces the amount with a mute value");
         for(std::size_t k=0;k<layers.size();++k)require(layers[k]->getToggleState()==selection[k],"layer power click also changes the selected layer");
         power->setToggleState(before,juce::sendNotificationSync);
-        require((processor.state.getRawParameterValue(powerIds[i])->load()>=.5f)==before,"layer power button cannot restore its previous processing state");
+        require((processor.state.getRawParameterValue(editorPowerIds[i])->load()>=.5f)==before,"layer power button cannot restore its previous processing state");
     }
     // A 0.7 project could have both noise colours unselected. Its first power
     // click should arm White, leaving the remembered level untouched.
@@ -369,7 +371,7 @@ void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEdi
     require(noisePower!=nullptr,"Noise master power button missing");noisePower->setToggleState(true,juce::sendNotificationSync);
     require(processor.state.getRawParameterValue("whiteNoise")->load()==1&&processor.state.getRawParameterValue("noiseLevel")->load()==.71f,"first Noise power click is silent or resets its remembered level");
     processor.setStateInformation(original.getData(),int(original.getSize()));editor.setBounds(size);
-    std::cout<<"Ten independent sidebar ON/OFF buttons: host routing, retained amounts, selection isolation and minimum bounds OK\n";
+    std::cout<<"Eight visible sidebar ON/OFF buttons: host routing, retained amounts, selection isolation and minimum bounds OK\n";
 }
 }
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
@@ -382,7 +384,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
         if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
         if(argc>=6){
-            const std::array<const char*,10> layerNames{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT","THROAT"};const int layer=juce::jlimit(0,9,std::stoi(argv[5]));
+            const std::array<const char*,8> layerNames{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","THROAT"};const int layer=juce::jlimit(0,7,std::stoi(argv[5]));
             for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))if(button->getButtonText()==layerNames[std::size_t(layer)]&&button->onClick)button->onClick();
         }
         if(argc>=8){editor->setSize(std::stoi(argv[6]),std::stoi(argv[7]));require(editor->getWidth()==std::stoi(argv[6])&&editor->getHeight()==std::stoi(argv[7]),"snapshot editor size request is ignored");}

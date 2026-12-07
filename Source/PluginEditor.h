@@ -60,7 +60,7 @@ private:
     juce::Slider life;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lifeAttachment;
     std::array<std::unique_ptr<Knob>,EgoNerveProcessor::parameterCount> knobs;
-    std::array<std::unique_ptr<Layer>,10> layers;
+    std::array<std::unique_ptr<Layer>,8> layers;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>,10> buttons;
     juce::TooltipWindow tooltip{this,500};
     juce::Rectangle<int> sourceArea,controlArea,globalArea,titleArea,noisePitchArea;

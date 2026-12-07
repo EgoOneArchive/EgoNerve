@@ -35,7 +35,7 @@ void runRender(juce::AudioPluginInstance& plugin,const juce::File& input,const j
     write(output,audio,rate);std::cout<<"Rendered VST3 program "<<program<<", "<<frames<<" frames\n";
 }
 void verify(juce::AudioPluginInstance& plugin){
-    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==24,"Factory programs missing");
+    require(plugin.getName()=="EgoNerve","Unexpected plugin identity");require(plugin.getNumPrograms()==30,"Factory programs missing");
     require(plugin.getTotalNumInputChannels()==2&&plugin.getTotalNumOutputChannels()==2,"Stereo bus mismatch");
     juce::AudioProcessorParameter* output=nullptr;
     for(auto* parameter:plugin.getParameters())if(parameter->getName(64)=="Output"){output=parameter;break;}
@@ -49,6 +49,16 @@ void verify(juce::AudioPluginInstance& plugin){
         // VST3 controller changes arrive at the audio processor in process().
         // Let the documented smoothing settle before testing a static program.
         for(int block=0;block<90;++block){buffer.clear();plugin.processBlock(buffer,midi);}
+        if(program>=24){
+            const std::array<const char*,8> visiblePowers{"Nerve enabled","Metal enabled","Scatter enabled","Memory enabled","Noise enabled","Scrape enabled","Overdrive enabled","Throat enabled"};
+            const std::array<const char*,8> visibleAmounts{"Nerve","Metal","Scatter","Shadow","Noise level","Scrape amount","Overdrive amount","Throat amount"};
+            for(auto* parameter:plugin.getParameters()){
+                const auto name=parameter->getName(64);
+                for(auto* power:visiblePowers)if(name==power)require(parameter->getValue()>=.5f,"new preset leaves a visible layer disabled");
+                for(auto* amount:visibleAmounts)if(name==amount)require(parameter->getValue()>0,"new preset leaves a visible effect at zero");
+                if(name=="Warp enabled"||name=="Circuit enabled")require(parameter->getValue()<.5f,"new preset stacks legacy Warp/Circuit");
+            }
+        }
         require(std::abs(output->getValue()-unity)<1e-6f,"Factory preset changes Output from 0 dB");
         for(int block=0;block<220;++block){
             std::array<float,256> dry{};

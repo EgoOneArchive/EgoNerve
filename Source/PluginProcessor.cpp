@@ -52,7 +52,9 @@ const std::array<EgoNerveProcessor::Preset,EgoNerveProcessor::factoryProgramCoun
     {"Bass Overload",  {0,.5f,.5f,0,440,.4f,0,85,.35f,0,2,.35f,1,0,.4f,1,0,0,0,0}},
     {"Noise Bass", {}}, {"Noise Melody", {}},
     {"Scrape Bass", {}}, {"Scrape Melody", {}},
-    {"Drive Bass", {}}, {"Drive Melody", {}}
+    {"Drive Bass", {}}, {"Drive Melody", {}},
+    {"Throat / AH", {}}, {"Throat / EH", {}}, {"Throat / EE", {}},
+    {"Throat / OH", {}}, {"Throat / OO", {}}, {"Throat / Small", {}}
     }};
     const std::array<float,14> defaults{.22f,.55f,1,0,0,.55f,.6f,.5f,0,.55f,.5f,.5f,0,1};
     for(auto& preset:result)std::copy(defaults.begin(),defaults.end(),preset.values.begin()+20);
@@ -92,6 +94,27 @@ const std::array<EgoNerveProcessor::Preset,EgoNerveProcessor::factoryProgramCoun
         preset.values[38]=noiseSelected?1.f:0.f;
         preset.values[39]=1;
         if(!noiseSelected)preset.values[23]=1; // Ready to hear White after pressing the master power.
+    }
+    // Six deliberate programs using all eight visible effects. Legacy Warp and
+    // Circuit remain available to old projects, but are not stacked into these.
+    constexpr std::array<std::array<float,4>,6> throatSettings{{
+        {.72f,.00f,.50f,.52f}, {.70f,.25f,.48f,.58f}, {.68f,.50f,.45f,.64f},
+        {.74f,.75f,.56f,.55f}, {.76f,1.0f,.62f,.60f}, {.66f,.35f,.12f,.82f}
+    }};
+    for(std::size_t i=0;i<throatSettings.size();++i){
+        auto& values=rolePreset(24+i,.32f+(float(i)*.03f),true);
+        values[0]=.16f+.015f*float(i);values[1]=.44f+.06f*float(i);values[2]=.38f+.05f*float(i);
+        values[3]=.14f+.012f*float(i);values[4]=280+90*int(i);values[5]=.24f+.09f*float(i);
+        values[6]=.13f+.015f*float(i);values[7]=65+14*int(i);values[8]=.24f+.06f*float(i);
+        values[9]=.12f+.012f*float(i);values[10]=1.1f+.28f*float(i);values[11]=.24f+.06f*float(i);
+        values[20]=.07f+.008f*float(i);values[21]=.30f+.08f*float(i);values[22]=.75f;values[23]=i%2==0?1.f:0.f;values[24]=i%2?1.f:0.f;
+        values[25]=.075f+.01f*float(i);values[26]=.32f+.07f*float(i);values[27]=.28f+.06f*float(i);values[28]=1;
+        values[29]=.13f+.015f*float(i);values[30]=.36f+.06f*float(i);values[31]=.44f+.04f*float(i);values[32]=1;values[33]=1;
+        for(int power:{34,35,36,37,38})values[std::size_t(power)]=1;
+        values[40]=0;values[41]=.22f+.07f*float(i);values[42]=.28f+.07f*float(i);values[43]=0;
+        values[44]=0;values[45]=.30f+.08f*float(i);values[46]=.26f+.07f*float(i);values[47]=0;
+        for(std::size_t k=0;k<throatSettings[i].size();++k)values[48+k]=throatSettings[i][k];
+        values[52]=1;
     }
     return result;
 }();
@@ -286,7 +309,7 @@ int EgoNerveProcessor::randomizePreset(juce::Random& random){
         int amount,tone,movement,power;
         float maximum,toneMin,toneMax,movementMin,movementMax;
     };
-    constexpr std::array<Effect,10> effects{{
+    constexpr std::array<Effect,8> effects{{
         {0,1,2,34,.55f,.27f,.78f,.25f,.70f},
         {3,4,5,35,.64f,180,1000,.20f,.85f},
         {6,7,8,36,.52f,40,160,.18f,.72f},
@@ -294,8 +317,6 @@ int EgoNerveProcessor::randomizePreset(juce::Random& random){
         {20,21,22,38,.60f,.25f,.77f,.50f,.90f},
         {25,26,27,28,.52f,.29f,.76f,.20f,.65f},
         {29,30,31,32,.52f,.31f,.71f,.35f,.65f},
-        {40,41,42,43,.68f,.12f,.70f,.25f,.85f},
-        {44,45,46,47,.62f,.25f,.85f,.30f,.90f},
         {48,49,50,52,.72f,.08f,.92f,.25f,.85f}
     }};
     for(const auto& effect:effects)preset[effect.power]=0;
