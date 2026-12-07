@@ -340,6 +340,14 @@ void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEdi
         require(power&&power->isVisible(),"explicit layer power button is missing");
         const auto bounds=editor.getLocalArea(power,power->getLocalBounds());
         require(editor.getLocalBounds().contains(bounds)&&power->getWidth()>=40&&power->getHeight()>=20,"layer power button is clipped at minimum editor size");
+        int amountSliders=0;
+        for(auto* child:layers[i]->getChildren())if(auto* amount=dynamic_cast<juce::Slider*>(child)){
+            ++amountSliders;
+            const auto sliderBounds=editor.getLocalArea(amount,amount->getLocalBounds());
+            require(!sliderBounds.intersects(bounds)&&sliderBounds.getY()>=bounds.getBottom()+2,"sidebar Amount slider overlaps its ON/OFF button");
+            require(amount->getWidth()==layers[i]->getWidth()-24,"sidebar Amount slider does not have its own full-width row");
+        }
+        require(amountSliders==1,"layer Amount slider is missing");
         const bool before=processor.state.getRawParameterValue(powerIds[i])->load()>=.5f;
         power->setToggleState(!before,juce::sendNotificationSync);
         require((processor.state.getRawParameterValue(powerIds[i])->load()>=.5f)==!before,"layer power button does not change the actual host parameter");

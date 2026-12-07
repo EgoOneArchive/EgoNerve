@@ -108,12 +108,16 @@ EgoNerveEditor::Layer::Layer(EgoNerveProcessor& p,NerveLook& lf,int number):Butt
     power.setButtonText(power.getToggleState()?"ON":"OFF");
     addAndMakeVisible(amount);addAndMakeVisible(power);
 }
-void EgoNerveEditor::Layer::resized(){power.setBounds(getWidth()-64,7,52,25);amount.setBounds(12,getHeight()-23,getWidth()-76,16);}
+void EgoNerveEditor::Layer::resized(){
+    power.setBounds(getWidth()-64,4,52,22);
+    // Keep the compact tab's slider on its own row. A percentage here used to
+    // share the power button's right edge and became unreadable at small sizes.
+    amount.setBounds(12,getHeight()-15,getWidth()-24,10);
+}
 void EgoNerveEditor::Layer::paintButton(juce::Graphics& g,bool hot,bool){
     g.setColour(getToggleState()?look.raised:look.panel);g.fillRect(getLocalBounds());g.setColour(getToggleState()?look.accent:(hot?look.accent.withAlpha(.4f):look.line));g.drawRect(getLocalBounds(),1);
     g.setColour(power.getToggleState()?look.accent.withAlpha(.25f+juce::jlimit(0.f,.75f,activity*8)):look.dim.withAlpha(.25f));g.fillRect(8,10,3,18);
     g.setColour(getToggleState()?look.text:look.dim);g.setFont(juce::FontOptions("Consolas",13,juce::Font::bold));g.drawText(titles[std::size_t(index)],19,8,getWidth()-90,22,juce::Justification::centredLeft);
-    g.setColour(look.dim);g.setFont(juce::FontOptions("Consolas",10,juce::Font::plain));g.drawText(juce::String(juce::roundToInt(amount.getValue()*100))+"%",getWidth()-58,getHeight()-23,46,16,juce::Justification::centredRight);
     if(getHeight()>=86){g.setColour(look.dim);g.setFont(juce::FontOptions(10));g.drawText(descriptions[std::size_t(index)],19,34,getWidth()-30,16,juce::Justification::centredLeft);}
 }
 EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),processor(p){

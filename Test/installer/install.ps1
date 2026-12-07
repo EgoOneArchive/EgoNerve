@@ -68,7 +68,7 @@ try {
         $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
         if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run install.bat to allow administrator access' }
     }
-    if (Get-Process FL64,FL -ErrorAction SilentlyContinue) { throw 'Close FL Studio before installing EgoNerve' }
+    if (-not $env:EGO_INSTALL_TEST_ROOT -and (Get-Process FL64,FL -ErrorAction SilentlyContinue)) { throw 'Close FL Studio before installing EgoNerve' }
     SafeAncestors $vstRoot
     SafeAncestors $backupRoot
     New-Item -ItemType Directory -Path $vstRoot -Force | Out-Null

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EgoNerve VERSION 0.8.0 LANGUAGES C CXX)
+project(EgoNerve VERSION 0.8.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -47,7 +47,7 @@ if(MSVC)
     target_link_directories(EgoNerve PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 endif()
 
-add_library(EgoNerveRack SHARED Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/NaturalRecordings.cpp)
+add_library(EgoNerveRack SHARED Source/NerveCore.cpp Source/TextureRack.cpp Source/ExtraEffects.cpp Source/WornEffects.cpp Source/NaturalRecordings.cpp)
 target_link_libraries(EgoNerveRack PRIVATE EgoNerveRecordings juce::juce_dsp)
 target_compile_definitions(EgoNerveRack PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 
