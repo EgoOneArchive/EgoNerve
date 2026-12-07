@@ -1,9 +1,9 @@
 {
-  "version": "0.8.0",
-  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.8.0.zip",
-  "sha256": "3950ca6747c7c298b821763dbe80d2cc625d656e576f870441125e202667308e",
-  "vst3_sha256": "759c4a19c0b26b41476e18ac0f6e7965bcff913e6901ac42e77794bc55825cbe",
-  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.8.0",
+  "version": "0.8.1",
+  "archive": "C:\\Users\\nnull\\Music\\EgoNerve\\EgoNerve_0.8.1.zip",
+  "sha256": "0033261c93613eacfac24af85360c713f9aa5207ee0809de82222a3d413f25ca",
+  "vst3_sha256": "e16f76715dbc6e7c0315164aa9bca4d5b66a0428620ccb66b167f48fa7d43689",
+  "package": "C:\\Users\\nnull\\Music\\EgoNerve\\_Install_0.8.1",
   "installed": true,
   "installed_path": "C:\\Program Files\\Common Files\\VST3\\EgoNerve.vst3\\Contents\\x86_64-win\\EgoNerve.vst3",
   "previous_binary_backup": "C:\\Users\\nnull\\AppData\\Local\\EgoOneHelper\\Backups\\EgoNerve-before-0.7.5-20261122-125057-332e2f95",
@@ -99,11 +99,11 @@
   },
   "website": {
     "product": "egonerve",
-    "version": "0.8.0",
+    "version": "0.8.1",
     "page": "https://ego-one.ru/product/egonerve",
-    "sha256": "3950ca6747c7c298b821763dbe80d2cc625d656e576f870441125e202667308e",
-    "archive": "EgoNerve_0.8.0.zip",
-    "size": 6766904,
+    "sha256": "0033261c93613eacfac24af85360c713f9aa5207ee0809de82222a3d413f25ca",
+    "archive": "EgoNerve_0.8.1.zip",
+    "size": 6820133,
     "cover": "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
     "screenshots": [
       "/uploads/media/egonerve_0.7.5_01_default_a4b0add0f189.png",
@@ -292,5 +292,6 @@
     "old_project_new_modules": "off",
     "parameters_appended": 8,
     "old_parameter_ids_and_order_preserved": true
-  }
+  },
+  "local_update_installed": false
 }
