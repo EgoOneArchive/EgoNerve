@@ -111,8 +111,8 @@ void percentageFormatting(EgoNerveProcessor& processor){
     }
     std::cout<<"All continuous percentage parameters show whole numbers without quantizing DSP\n";
 }
-constexpr std::array<const char*,9> powerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","warpOn","circuitOn"};
-constexpr std::array<const char*,9> amountIds{"nerve","metal","scatter","shadow","noiseLevel","scrape","drive","warp","circuit"};
+constexpr std::array<const char*,10> powerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","warpOn","circuitOn","throatOn"};
+constexpr std::array<const char*,10> amountIds{"nerve","metal","scatter","shadow","noiseLevel","scrape","drive","warp","circuit","throat"};
 void rackPower(nerve::RackParameters& parameters,int layer,bool on){
     if(layer==0)parameters.nerveOn=on;
     if(layer==1)parameters.metalOn=on;
@@ -123,6 +123,7 @@ void rackPower(nerve::RackParameters& parameters,int layer,bool on){
     if(layer==6)parameters.extra.driveOn=on;
     if(layer==7)parameters.worn.warpOn=on;
     if(layer==8)parameters.worn.circuitOn=on;
+    if(layer==9)parameters.formant.enabled=on;
 }
 
 void serialRackChecks(){
@@ -196,6 +197,7 @@ void layerPowerRackChecks(){
         if(layer==6){parameters.extra.drive=.7f;parameters.extra.driveOn=true;}
         if(layer==7){parameters.worn.warp=.7f;parameters.worn.warpRate=.42f;parameters.worn.warpWear=.75f;parameters.worn.warpOn=true;}
         if(layer==8){parameters.worn.circuit=.7f;parameters.worn.circuitTone=.75f;parameters.worn.circuitChaos=.8f;parameters.worn.circuitOn=true;}
+        if(layer==9){parameters.formant.amount=.7f;parameters.formant.vowel=.6f;parameters.formant.throat=.55f;parameters.formant.resonance=.65f;parameters.formant.enabled=true;}
         {
             auto cold=std::make_unique<nerve::TextureRack>(rate);auto off=parameters;rackPower(off,layer,false);
             cold->setParameters(off);cold->reset();std::vector<float> dry(source.size());
@@ -247,6 +249,7 @@ void layerPowerProcessorChecks(){
         if(layer==4){set(*processor,"whiteNoise",1);set(*processor,"pinkNoise",0);set(*processor,"noiseFollow",1);}
         if(layer==7){set(*processor,"warpRate",.42f);set(*processor,"warpWear",.75f);}
         if(layer==8){set(*processor,"circuitTone",.75f);set(*processor,"circuitChaos",.8f);}
+        if(layer==9){set(*processor,"vowel",.6f);set(*processor,"throatSize",.55f);set(*processor,"throatResonance",.65f);}
         processor->prepareToPlay(48000,blockSize);juce::AudioBuffer<float> audio(2,blockSize);
         std::size_t position=0;
         auto render=[&](int blocks,int measuredBlocks){
@@ -273,7 +276,7 @@ void layerPowerProcessorChecks(){
         require(render(120,30)<1e-7,"the processor power parameter is cosmetic and does not disable its DSP layer");
         require(processor->state.getRawParameterValue(amountIds[layer])->load()==.7f,"processor power automation changes the remembered amount");
     }
-    std::cout<<"Nine power parameters independently enable and mute actual processor audio without replacing Amount\n";
+    std::cout<<"Ten power parameters independently enable and mute actual processor audio without replacing Amount\n";
 }
 void layerPowerStateChecks(){
     auto source=std::make_unique<EgoNerveProcessor>(),restored=std::make_unique<EgoNerveProcessor>();
@@ -305,6 +308,8 @@ void layerPowerStateChecks(){
     require(restored->state.getRawParameterValue("noiseLevel")->load()==.71f,"0.7 Noise migration changes its level");
     require(restored->state.getRawParameterValue("warpOn")->load()==0&&restored->state.getRawParameterValue("circuitOn")->load()==0,"old project enables new worn effects");
     require(restored->state.getRawParameterValue("warpRate")->load()==.35f&&restored->state.getRawParameterValue("circuitChaos")->load()==.5f,"old project loses usable worn-effect defaults");
+    require(restored->state.getRawParameterValue("throatOn")->load()==0&&restored->state.getRawParameterValue("throat")->load()==0,"old project enables the new Throat effect");
+    require(restored->state.getRawParameterValue("throatSize")->load()==.5f&&restored->state.getRawParameterValue("throatResonance")->load()==.4f,"old project loses usable Throat defaults");
     set(*restored,"freeze",1);set(*restored,"memoryOn",0);set(*restored,"noiseOn",0);
     require(restored->getTailLengthSeconds()==12,"a disabled Memory section still reports an infinite Hold tail");
     set(*restored,"memoryOn",1);require(std::isinf(restored->getTailLengthSeconds()),"enabled Memory Hold lost its infinite tail");
@@ -329,12 +334,13 @@ juce::Component* namedChild(juce::Component& root,const juce::String& name){
 void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEditor& editor){
     juce::MemoryBlock original;processor.getStateInformation(original);
     const auto size=editor.getBounds();editor.setSize(960,720);
+    require(editor.getWidth()==960&&editor.getHeight()==720,"minimum editor size request is ignored");
     processor.setCurrentProgram(7);for(auto* id:amountIds)set(processor,id,.71f);
-    std::array<juce::Button*,9> layers{};
-    const std::array<juce::String,9> names{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT"};
+    std::array<juce::Button*,10> layers{};
+    const std::array<juce::String,10> names{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT","THROAT"};
     for(auto* child:editor.getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))for(std::size_t i=0;i<names.size();++i)if(button->getButtonText()==names[i])layers[i]=button;
     for(auto* layer:layers)require(layer!=nullptr,"layer selection card is missing");
-    std::array<bool,9> selection{};for(std::size_t i=0;i<layers.size();++i)selection[i]=layers[i]->getToggleState();
+    std::array<bool,10> selection{};for(std::size_t i=0;i<layers.size();++i)selection[i]=layers[i]->getToggleState();
     for(std::size_t i=0;i<powerIds.size();++i){
         auto* power=dynamic_cast<juce::Button*>(namedChild(editor,"layer-power-"+juce::String(int(i))));
         require(power&&power->isVisible(),"explicit layer power button is missing");
@@ -363,7 +369,7 @@ void layerPowerEditorChecks(EgoNerveProcessor& processor,juce::AudioProcessorEdi
     require(noisePower!=nullptr,"Noise master power button missing");noisePower->setToggleState(true,juce::sendNotificationSync);
     require(processor.state.getRawParameterValue("whiteNoise")->load()==1&&processor.state.getRawParameterValue("noiseLevel")->load()==.71f,"first Noise power click is silent or resets its remembered level");
     processor.setStateInformation(original.getData(),int(original.getSize()));editor.setBounds(size);
-    std::cout<<"Nine independent sidebar ON/OFF buttons: host routing, retained amounts, selection isolation and minimum bounds OK\n";
+    std::cout<<"Ten independent sidebar ON/OFF buttons: host routing, retained amounts, selection isolation and minimum bounds OK\n";
 }
 }
 int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuceInitialiser_GUI initialize;try{
@@ -376,10 +382,10 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
         auto editor=std::unique_ptr<juce::AudioProcessorEditor>(processor->createEditor());editor->setVisible(true);
         if(argc>=4)dynamic_cast<EgoNerveEditor*>(editor.get())->selectTheme(std::stoi(argv[3]),false);
         if(argc>=6){
-            const std::array<const char*,9> layerNames{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT"};const int layer=juce::jlimit(0,8,std::stoi(argv[5]));
+            const std::array<const char*,10> layerNames{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT","THROAT"};const int layer=juce::jlimit(0,9,std::stoi(argv[5]));
             for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::Button*>(child))if(button->getButtonText()==layerNames[std::size_t(layer)]&&button->onClick)button->onClick();
         }
-        if(argc>=8)editor->setSize(std::stoi(argv[6]),std::stoi(argv[7]));
+        if(argc>=8){editor->setSize(std::stoi(argv[6]),std::stoi(argv[7]));require(editor->getWidth()==std::stoi(argv[6])&&editor->getHeight()==std::stoi(argv[7]),"snapshot editor size request is ignored");}
         // The preview graph is fed by the actual processor, never drawn from invented data.
         processor->prepareToPlay(48000,256);juce::AudioBuffer<float> previewAudio(2,256);juce::MidiBuffer previewMidi;
         for(int block=0;block<100;++block){
@@ -390,6 +396,7 @@ int main(int argc,char** argv){std::cout.setf(std::ios::unitbuf);juce::ScopedJuc
             processor->processBlock(previewAudio,previewMidi);
         }
         for(int tick=0;tick<4;++tick){juce::Thread::sleep(35);juce::Timer::callPendingTimersSynchronously();}
+        if(argc>=8)editor->setSize(std::stoi(argv[6]),std::stoi(argv[7]));
         auto image=editor->createComponentSnapshot(editor->getLocalBounds(),true,1.0f);
         juce::File target(juce::String::fromUTF8(argv[2]));target.deleteFile();auto stream=target.createOutputStream();
         require(stream!=nullptr&&juce::PNGImageFormat().writeImageToStream(image,*stream),"Editor PNG failed");

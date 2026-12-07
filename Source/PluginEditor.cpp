@@ -1,11 +1,12 @@
 #include "PluginEditor.h"
+#include <algorithm>
 #include <cmath>
 
 namespace {
-const std::array<const char*,9> titles{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT"};
-const std::array<const char*,9> descriptions{"Roughness and beating","Metallic input texture","Grain reshaping / live surface","Spectral hold / timbre smear","White / pink texture","Aggressive metallic rasp","Bass / melody saturation","Unstable worn tape / pitch drift","Failing contacts / input-driven breakup"};
-constexpr std::array<std::array<int,3>,9> layerKnobs{{{0,1,2},{3,4,5},{6,7,8},{9,10,11},{20,21,22},{25,26,27},{29,30,31},{40,41,42},{44,45,46}}};
-constexpr std::array<const char*,9> layerPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","warpOn","circuitOn"};
+const std::array<const char*,10> titles{"NERVE","METAL","SCATTER","MEMORY","NOISE","SCRAPE","OVERDRIVE","WARP","CIRCUIT","THROAT"};
+const std::array<const char*,10> descriptions{"Roughness and beating","Metallic input texture","Grain reshaping / live surface","Spectral hold / timbre smear","White / pink texture","Aggressive metallic rasp","Bass / melody saturation","Unstable worn tape / pitch drift","Failing contacts / input-driven breakup","Vocal formants / input-driven resonance"};
+constexpr std::array<std::array<int,4>,10> layerKnobs{{{0,1,2,-1},{3,4,5,-1},{6,7,8,-1},{9,10,11,-1},{20,21,22,-1},{25,26,27,-1},{29,30,31,-1},{40,41,42,-1},{44,45,46,-1},{48,49,50,51}}};
+constexpr std::array<const char*,10> layerPowerIds{"nerveOn","metalOn","scatterOn","memoryOn","noiseOn","scrapeOn","driveOn","warpOn","circuitOn","throatOn"};
 constexpr int noiseLayer=4;
 constexpr float lowestSpectrumHz=20.f,highestSpectrumHz=20000.f;
 void panel(juce::Graphics& g,juce::Rectangle<int> area,const NerveLook& look){g.setColour(look.panel);g.fillRect(area);g.setColour(look.line);g.drawRect(area,1);}
@@ -109,10 +110,10 @@ EgoNerveEditor::Layer::Layer(EgoNerveProcessor& p,NerveLook& lf,int number):Butt
     addAndMakeVisible(amount);addAndMakeVisible(power);
 }
 void EgoNerveEditor::Layer::resized(){
-    power.setBounds(getWidth()-64,4,52,22);
+    power.setBounds(getWidth()-64,2,52,20);
     // Keep the compact tab's slider on its own row. A percentage here used to
     // share the power button's right edge and became unreadable at small sizes.
-    amount.setBounds(12,getHeight()-15,getWidth()-24,10);
+    amount.setBounds(12,getHeight()-12,getWidth()-24,7);
 }
 void EgoNerveEditor::Layer::paintButton(juce::Graphics& g,bool hot,bool){
     g.setColour(getToggleState()?look.raised:look.panel);g.fillRect(getLocalBounds());g.setColour(getToggleState()?look.accent:(hot?look.accent.withAlpha(.4f):look.line));g.drawRect(getLocalBounds(),1);
@@ -130,14 +131,16 @@ EgoNerveEditor::EgoNerveEditor(EgoNerveProcessor& p):AudioProcessorEditor(p),pro
         "Reshape the input into forward grains; recorded surfaces vary their texture.","Grain duration; Sync uses the project's tempo.","Add forward pitch intervals and time variation.",
         "Hold and smear spectral components without a room model.","Release time of spectral memory.","Spread energy into nearby spectral bins.","","Final output trim.","Reduce texture at the start of notes and hits."};
     for(std::size_t i=0;i<names.size();++i)if(i!=12){knobs[i]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[i],names[i],tips[i]);addAndMakeVisible(*knobs[i]);}
-    const std::array<const char*,15> extraNames{"LEVEL","TONE","FOLLOW","AMOUNT","TONE","CHAOS","DRIVE","TONE","BIAS","DEPTH","RATE","WEAR","AMOUNT","EDGE","CHAOS"};
-    const std::array<const char*,15> extraTips{
+    const std::array<const char*,19> extraNames{"LEVEL","TONE","FOLLOW","AMOUNT","TONE","CHAOS","DRIVE","TONE","BIAS","DEPTH","RATE","WEAR","AMOUNT","EDGE","CHAOS","AMOUNT","VOWEL","SIZE","RESO"};
+    const std::array<const char*,19> extraTips{
         "Set how strongly White and Pink reshape the sound.","Move the texture from soft grain to bright roughness.","Make the texture strength follow the loudness and decay of the source.",
         "Turn your input into a harsh metallic rasp.","Move the scraping edge from low growl to sharp highs.","Add irregular movement to the scraping character.",
         "Push the input into saturation. Enable Bass Mode to preserve the fundamental.","Shape the overdrive from dark body to bright bite.","Change the symmetry of the distortion for a different harmonic character.",
         "Set the depth of tape speed instability.","Move from slow wow to fast flutter.","Add uneven motor drift and worn-tape level loss.",
-        "Set the depth of input-driven contact interruptions.","Add sharp edge to failing-contact transitions.","Make interruption timing and depth less predictable."};
-    for(int layer=4;layer<9;++layer)for(int k=0;k<3;++k){const auto index=std::size_t(layerKnobs[std::size_t(layer)][std::size_t(k)]),name=std::size_t((layer-4)*3+k);knobs[index]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[index],extraNames[name],extraTips[name]);addAndMakeVisible(*knobs[index]);}
+        "Set the depth of input-driven contact interruptions.","Add sharp edge to failing-contact transitions.","Make interruption timing and depth less predictable.",
+        "Blend in the input-driven vocal formants.","Morph continuously from AH through EH, EE and OH to OO.","Change the apparent vocal tract size.","Tune the sharpness of all five vocal resonances."};
+    for(int layer=4;layer<10;++layer)for(int k=0;k<3;++k){const auto index=std::size_t(layerKnobs[std::size_t(layer)][std::size_t(k)]),name=std::size_t((layer-4)*3+k);knobs[index]=std::make_unique<Knob>(p,EgoNerveProcessor::parameterIds[index],extraNames[name],extraTips[name]);addAndMakeVisible(*knobs[index]);}
+    knobs[51]=std::make_unique<Knob>(p,"throatResonance",extraNames[18],extraTips[18]);addAndMakeVisible(*knobs[51]);
     for(int i=0;i<int(layers.size());++i){layers[std::size_t(i)]=std::make_unique<Layer>(p,look,i);layers[std::size_t(i)]->onClick=[this,i]{selectLayer(i);};addAndMakeVisible(*layers[std::size_t(i)]);}
     for(int i=0;i<p.getNumPrograms();++i)presets.addItem(p.getProgramName(i),i+1);
     presets.setTextWhenNothingSelected("Random preset");
@@ -179,7 +182,7 @@ void EgoNerveEditor::selectTheme(int index,bool persist){
 void EgoNerveEditor::selectLayer(int index){
     selected=juce::jlimit(0,int(layers.size())-1,index);for(int i=0;i<int(layers.size());++i)layers[std::size_t(i)]->setToggleState(i==selected,juce::dontSendNotification);
     for(std::size_t i=0;i<knobs.size();++i)if(knobs[i]&&i!=13&&i!=14)knobs[i]->setVisible(false);
-    for(int knob:layerKnobs[std::size_t(selected)])knobs[std::size_t(knob)]->setVisible(true);
+    for(int knob:layerKnobs[std::size_t(selected)])if(knob>=0)knobs[std::size_t(knob)]->setVisible(true);
     const bool showNoise=selected==noiseLayer;
     sync.setVisible(selected==2);hold.setVisible(selected==3);whiteNoise.setVisible(showNoise);pinkNoise.setVisible(showNoise);scrapeOn.setVisible(selected==5);driveOn.setVisible(selected==6);driveBass.setVisible(selected==6);
     noisePitch.setVisible(showNoise);noisePitchReadout.setVisible(showNoise);
@@ -193,12 +196,18 @@ void EgoNerveEditor::resized(){
     random.setBounds(getWidth()-486,27,96,31);
     activation.setBounds(getWidth()-174,getHeight()-27,84,22);
     const int margin=18,left=208,gap=18,x=margin+left+gap,width=getWidth()-x-margin;
-    const int tabGap=6,tabHeight=(getHeight()-284-tabGap*8)/9;
+    const int tabGap=6,tabHeight=(getHeight()-284-tabGap*9)/10;
     for(int i=0;i<int(layers.size());++i)layers[std::size_t(i)]->setBounds(margin,106+i*(tabHeight+tabGap),left,tabHeight);
     life.setBounds(margin,getHeight()-146,left,20);
     sourceArea={x,106,width,230};controlArea={x,350,width,getHeight()-520};globalArea={x,getHeight()-155,width,124};
-    auto controls=controlArea.reduced(20);controls.removeFromTop(35);const int knobWidth=controls.getWidth()/3;
-    for(int k=0;k<3;++k)knobs[std::size_t(layerKnobs[std::size_t(selected)][std::size_t(k)])]->setBounds(controls.getX()+k*knobWidth,controls.getY(),knobWidth,controls.getHeight()-12);
+    auto controls=controlArea.reduced(20);controls.removeFromTop(35);
+    const auto& selectedKnobs=layerKnobs[std::size_t(selected)];
+    const int controlCount=int(std::count_if(selectedKnobs.begin(),selectedKnobs.end(),[](int index){return index>=0;}));
+    const int knobWidth=controls.getWidth()/controlCount;
+    for(int k=0;k<controlCount;++k){
+        const int index=selectedKnobs[std::size_t(k)];
+        knobs[std::size_t(index)]->setBounds(controls.getX()+k*knobWidth,controls.getY(),knobWidth,controls.getHeight()-12);
+    }
     knobs[13]->setBounds(globalArea.getX()+8,globalArea.getY()+4,120,111);knobs[14]->setBounds(globalArea.getX()+140,globalArea.getY()+4,120,111);
     bass.setBounds(globalArea.getX()+286,globalArea.getY()+24,128,25);bypass.setBounds(globalArea.getX()+286,globalArea.getY()+68,128,25);
     sync.setBounds(controlArea.getRight()-100,controlArea.getY()+12,85,24);hold.setBounds(sync.getBounds());

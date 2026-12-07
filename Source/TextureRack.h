@@ -3,6 +3,7 @@
 #include "NaturalRecordings.h"
 #include "ExtraEffects.h"
 #include "WornEffects.h"
+#include "FormantVoice.h"
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <cstdint>
@@ -21,6 +22,7 @@ struct RackParameters {
     ExtraParameters extra;
     bool nerveOn=true,metalOn=true,scatterOn=true,memoryOn=true,noiseOn=true;
     WornParameters worn;
+    FormantParameters formant;
 };
 
 class TextureRack {
@@ -29,7 +31,7 @@ public:
     void reset();
     void setParameters(RackParameters,double bpm=132);
     void process(const float* input,float* output,std::size_t frames);
-    std::array<float,9> activity() const {return lastActivity;}
+    std::array<float,10> activity() const {return lastActivity;}
     float noisePitchHz() const noexcept {return extraEffects.noisePitchHz();}
 private:
     struct Filter {
@@ -58,6 +60,7 @@ private:
     Engine nerveEngine;
     ExtraEffects extraEffects;
     WornEffects wornEffects;
+    FormantVoice formantVoice;
     const natural::Library& recordings;
     RackParameters target,current;
     std::array<float,4> layerPower{1,1,1,1};
@@ -88,7 +91,7 @@ private:
     int historyPosition=0,overlapPosition=0,hop=0;
     bool spectralValid=false;
     std::size_t spectralSamples=0;
-    std::array<float,9> lastActivity{};
+    std::array<float,10> lastActivity{};
 };
 }
 
@@ -101,5 +104,6 @@ NERVE_EXPORT void nerve_rack_reset(void* rack);
 // noiseLevel,noiseTone,noiseFollow,whiteNoise,pinkNoise,scrape,scrapeTone,
 // scrapeMotion,scrapeOn,drive,driveTone,driveBias,driveOn,driveBass.
 // nerveOn,metalOn,scatterOn,memoryOn,noiseOn.
+// 48 adds Warp/Circuit. 53 adds Throat/Vowel/Size/Resonance/ThroatOn.
 NERVE_EXPORT void nerve_rack_set(void* rack,const float* values,int count,double bpm);
 NERVE_EXPORT void nerve_rack_process(void* rack,const float* input,float* output,int frames);

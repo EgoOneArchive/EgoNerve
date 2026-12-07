@@ -28,7 +28,8 @@ const std::array<const char*,EgoNerveProcessor::parameterCount> EgoNerveProcesso
     "shadow","decay","smear","mix","output","attack","protect","sync","freeze","bypass","life",
     "noiseLevel","noiseTone","noiseFollow","whiteNoise","pinkNoise","scrape","scrapeTone","scrapeMotion","scrapeOn",
     "drive","driveTone","driveBias","driveOn","driveBass","nerveOn","metalOn","scatterOn","memoryOn","noiseOn","noisePitch",
-    "warp","warpRate","warpWear","warpOn","circuit","circuitTone","circuitChaos","circuitOn"};
+    "warp","warpRate","warpWear","warpOn","circuit","circuitTone","circuitChaos","circuitOn",
+    "throat","vowel","throatSize","throatResonance","throatOn"};
 const std::array<EgoNerveProcessor::Preset,EgoNerveProcessor::factoryProgramCount> EgoNerveProcessor::presets=[] {
     std::array<Preset,factoryProgramCount> result{{
     {"Rust Bell",      {0.42f,.82f,.55f,.55f,440,.22f,.08f,65,.25f,.08f,1.2f,.15f,1,0,1,1,0,0,0}},
@@ -143,6 +144,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout EgoNerveProcessor::layout(){
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"warpOn",1},"Warp enabled",false));
     knob("circuit","Circuit amount",0,1,0);knob("circuitTone","Contact tone",0,1,.6f);knob("circuitChaos","Contact chaos",0,1,.5f);
     result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"circuitOn",1},"Circuit enabled",false));
+    knob("throat","Throat amount",0,1,0);knob("vowel","Vowel morph",0,1,0);
+    knob("throatSize","Throat size",0,1,.5f);knob("throatResonance","Formant resonance",0,1,.4f);
+    result.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"throatOn",1},"Throat enabled",false));
     return result;
 }
 EgoNerveProcessor::EgoNerveProcessor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
@@ -191,6 +195,7 @@ nerve::RackParameters EgoNerveProcessor::settings() const{
     p.extra.noisePitch=values[39]->load()>=.5f;
     p.worn.warp=values[40]->load();p.worn.warpRate=values[41]->load();p.worn.warpWear=values[42]->load();p.worn.warpOn=values[43]->load()>=.5f;
     p.worn.circuit=values[44]->load();p.worn.circuitTone=values[45]->load();p.worn.circuitChaos=values[46]->load();p.worn.circuitOn=values[47]->load()>=.5f;
+    p.formant.amount=values[48]->load();p.formant.vowel=values[49]->load();p.formant.throat=values[50]->load();p.formant.resonance=values[51]->load();p.formant.enabled=values[52]->load()>=.5f;
     return p;
 }
 void EgoNerveProcessor::render(juce::AudioBuffer<float>& buffer,bool hostBypass){
@@ -281,7 +286,7 @@ int EgoNerveProcessor::randomizePreset(juce::Random& random){
         int amount,tone,movement,power;
         float maximum,toneMin,toneMax,movementMin,movementMax;
     };
-    constexpr std::array<Effect,9> effects{{
+    constexpr std::array<Effect,10> effects{{
         {0,1,2,34,.55f,.27f,.78f,.25f,.70f},
         {3,4,5,35,.64f,180,1000,.20f,.85f},
         {6,7,8,36,.52f,40,160,.18f,.72f},
@@ -290,7 +295,8 @@ int EgoNerveProcessor::randomizePreset(juce::Random& random){
         {25,26,27,28,.52f,.29f,.76f,.20f,.65f},
         {29,30,31,32,.52f,.31f,.71f,.35f,.65f},
         {40,41,42,43,.68f,.12f,.70f,.25f,.85f},
-        {44,45,46,47,.62f,.25f,.85f,.30f,.90f}
+        {44,45,46,47,.62f,.25f,.85f,.30f,.90f},
+        {48,49,50,52,.72f,.08f,.92f,.25f,.85f}
     }};
     for(const auto& effect:effects)preset[effect.power]=0;
     auto shape=[&](int index,float scale){
@@ -337,6 +343,7 @@ void EgoNerveProcessor::setStateInformation(const void* data,int size){
             if(i==38)value=previousNoise?1.f:0.f;
             if(i==39)value=0; // A pre-0.7.3 project keeps broadband noise.
             if(i==41)value=.35f;if(i==42)value=.5f;if(i==45)value=.6f;if(i==46)value=.5f;
+            if(i==50)value=.5f;if(i==51)value=.4f;
             parameter.setProperty("value",value,nullptr);snapshot.addChild(parameter,-1,nullptr);
         }
         currentProgram=juce::jlimit(0,getNumPrograms()-1,int(snapshot.getProperty("program",0)));
